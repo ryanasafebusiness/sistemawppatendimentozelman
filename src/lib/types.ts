@@ -1,0 +1,49 @@
+export type Product = {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  stock: number;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Conversation = {
+  sender: string;
+  customer_name: string | null;
+  paused: boolean;
+  assumed_by: string | null;
+  last_receipt_url: string | null;
+  needs_attention: boolean;
+  last_message_at: string | null;
+  updated_at: string;
+};
+
+export type KnowledgeRule = {
+  id: string;
+  title: string;
+  content: string;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type KnowledgeDocument = {
+  id: string;
+  filename: string;
+  content: string;
+  active: boolean;
+  uploaded_at: string;
+};
+
+export type Order = {
+  id: string;
+  sender: string;
+  customer_name: string | null;
+  product_name: string | null;
+  quantity: number | null;
+  shopee_order_id: string | null;
+  receipt_image_url: string | null;
+  created_at: string;
+};

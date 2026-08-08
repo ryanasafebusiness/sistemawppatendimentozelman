@@ -1,0 +1,301 @@
+import "server-only";
+
+import { CHAVES, getSetting } from "@/lib/data/settings";
+import { env } from "@/lib/env";
+
+/**
+ * Client da UazAPI. Duas formas de autenticar, conforme o endpoint:
+ * - header `admintoken`: gerenciar instâncias (listar, criar, apagar)
+ * - header `token`: agir dentro de uma instância (chats, mensagens, conexão)
+ *
+ * Endpoints e formatos verificados contra https://evolinkbr.uazapi.com.
+ */
+
+export type UazInstance = {
+  id: string;
+  token: string;
+  name: string;
+  status: string;
+  qrcode: string;
+  paircode: string;
+  profileName: string;
+  profilePicUrl: string;
+  owner: string;
+  systemName: string;
+};
+
+/** Instância sem o token — é isto que pode descer para o browser. */
+export type InstanciaPublica = Omit<UazInstance, "token"> & { conectada: boolean };
+
+export function semToken(i: UazInstance): InstanciaPublica {
+  const { token: _token, ...resto } = i;
+  return { ...resto, conectada: i.status === "connected" };
+}
+
+class UazapiError extends Error {}
+
+async function chamar<T>(
+  path: string,
+  { method = "POST", auth, body }: { method?: string; auth: Record<string, string>; body?: unknown },
+): Promise<T> {
+  const res = await fetch(`${env.UAZAPI_BASE_URL}${path}`, {
+    method,
+    headers: { ...auth, "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store",
+    signal: AbortSignal.timeout(30_000),
+  });
+
+  const texto = await res.text();
+  let dados: unknown;
+  try {
+    dados = texto ? JSON.parse(texto) : null;
+  } catch {
+    dados = texto;
+  }
+
+  if (!res.ok) {
+    const msg =
+      dados && typeof dados === "object" && "message" in dados
+        ? String((dados as { message: unknown }).message)
+        : `HTTP ${res.status}`;
+    throw new UazapiError(`UazAPI ${path}: ${msg}`);
+  }
+
+  return dados as T;
+}
+
+const instancia = (token: string) => ({ token });
+
+/* ------------------------------- instâncias ------------------------------- */
+
+
+/** Inicia o pareamento. Sem telefone devolve QR code; com telefone, um paircode. */
+export function conectarInstancia(token: string, telefone?: string) {
+  return chamar<UazInstance>("/instance/connect", {
+    auth: instancia(token),
+    body: telefone ? { phone: telefone } : {},
+  });
+}
+
+export type StatusResposta = {
+  instance?: UazInstance;
+  status?: { connected?: boolean; loggedIn?: boolean; jid?: string };
+};
+
+export function statusInstancia(token: string) {
+  return chamar<StatusResposta>("/instance/status", {
+    method: "GET",
+    auth: instancia(token),
+  });
+}
+
+export function desconectarInstancia(token: string) {
+  return chamar<unknown>("/instance/disconnect", { auth: instancia(token) });
+}
+
+/**
+ * Cache da instância ativa.
+ *
+ * `/instance/status` leva ~670ms. Sem cache, cada poll de mensagem (10s) e de
+ * lista (15s) pagaria isso antes da chamada útil. A instância muda raramente,
+ * então 60s de TTL basta.
+ */
+const TTL_MS = 60_000;
+let cache: { em: number; instancia: UazInstance | null } | null = null;
+
+/** Chame depois de criar, conectar ou desconectar — o cache fica velho na hora. */
+export function invalidarCacheInstancia() {
+  cache = null;
+}
+
+/**
+ * A instância que o painel opera, identificada pelo UAZAPI_TOKEN.
+ *
+ * Antes isto passava por `/instance/all` com o admin token, o que exigia uma
+ * credencial de privilégio amplo e trazia de volta os tokens de todas as
+ * instâncias da conta. Agora o painel só enxerga a instância do próprio token.
+ */
+/**
+ * Token da instância em uso: o gravado nas Configurações vence; sem ele, cai
+ * na variável de ambiente. A env var deixa de ser obrigatória quando existe
+ * um token salvo, para dar para trocar de número sem redeploy.
+ */
+export async function tokenAtivo(): Promise<string | null> {
+  const salvo = await getSetting(CHAVES.uazapiToken);
+  if (salvo) return salvo;
+  try {
+    return env.UAZAPI_TOKEN;
+  } catch {
+    return null;
+  }
+}
+
+/** Consulta uma instância pelo token sem tocar no cache nem no que está em uso. */
+export async function inspecionarToken(token: string): Promise<UazInstance | null> {
+  const resposta = await statusInstancia(token);
+  if (!resposta.instance) return null;
+  return {
+    ...resposta.instance,
+    status: resposta.status?.connected
+      ? "connected"
+      : (resposta.instance.status ?? "disconnected"),
+    token,
+  };
+}
+
+export async function instanciaAtiva(): Promise<UazInstance | null> {
+  if (cache && Date.now() - cache.em < TTL_MS) return cache.instancia;
+
+  const token = await tokenAtivo();
+  if (!token) {
+    cache = { em: Date.now(), instancia: null };
+    return null;
+  }
+
+  let encontrada: UazInstance | null = null;
+
+  try {
+    const resposta = await statusInstancia(token);
+    if (resposta.instance) {
+      encontrada = {
+        ...resposta.instance,
+        // O corpo devolve `status` como string na instância e como objeto no
+        // envelope; normalizamos para o que o resto do painel espera.
+        status: resposta.status?.connected
+          ? "connected"
+          : (resposta.instance.status ?? "disconnected"),
+        token,
+      };
+    }
+  } catch (err) {
+    console.error("[uazapi] status da instância:", err);
+    encontrada = null;
+  }
+
+  cache = { em: Date.now(), instancia: encontrada };
+  return encontrada;
+}
+
+/* --------------------------------- conversas -------------------------------- */
+
+export type UazChat = {
+  id: string;
+  wa_chatid: string;
+  phone: string;
+  wa_name: string;
+  wa_contactName: string;
+  lead_name: string;
+  name: string;
+  image: string;
+  wa_lastMsgTimestamp: number;
+  wa_unreadCount: number;
+  wa_isGroup: boolean;
+  wa_lastMessageType: string;
+  wa_archived: boolean;
+};
+
+export function buscarChats(token: string, limit = 50, offset = 0) {
+  return chamar<{ chats: UazChat[]; pagination?: unknown }>("/chat/find", {
+    auth: instancia(token),
+    body: { operator: "AND", sort: "-wa_lastMsgTimestamp", limit, offset },
+  });
+}
+
+export type UazMessage = {
+  id: string;
+  messageid: string;
+  chatid: string;
+  sender: string;
+  senderName: string;
+  fromMe: boolean;
+  /** Epoch em milissegundos. */
+  messageTimestamp: number;
+  messageType: string;
+  text: string;
+  fileURL: string;
+  isGroup: boolean;
+};
+
+export function buscarMensagens(token: string, chatid: string, limit = 60) {
+  return chamar<{ messages: UazMessage[]; hasMore: boolean }>("/message/find", {
+    auth: instancia(token),
+    body: { chatid, limit },
+  });
+}
+
+/**
+ * Detalhes de um contato — é o único lugar que traz a foto de perfil.
+ * O `/chat/find` deixa `image` vazio sempre, com ou sem flags de preview.
+ */
+export function detalhesDoChat(token: string, numero: string) {
+  return chamar<{ image?: string; imagePreview?: string; wa_chatid?: string }>(
+    "/chat/details",
+    { auth: instancia(token), body: { number: numero, preview: true } },
+  );
+}
+
+/**
+ * Resolve a mídia de uma mensagem. O `/message/find` NÃO traz `fileURL`
+ * preenchido (conferido: 0 de 200 mensagens), então imagem e áudio só existem
+ * depois desta chamada. Pedimos sem base64: a URL devolvida é servida pelo
+ * próprio host da UazAPI e abre no browser sem token.
+ */
+export function resolverMidia(token: string, messageId: string) {
+  return chamar<{ fileURL: string; mimetype: string; cached?: boolean }>(
+    "/message/download",
+    { auth: instancia(token), body: { id: messageId, return_base64: false } },
+  );
+}
+
+/** Zera o contador de não lidas do chat. */
+export function marcarComoLido(token: string, chatid: string) {
+  return chamar<unknown>("/chat/read", {
+    auth: instancia(token),
+    body: { number: chatid, read: true },
+  });
+}
+
+export function enviarTexto(token: string, numero: string, texto: string) {
+  return chamar<unknown>("/send/text", {
+    auth: instancia(token),
+    body: { number: numero, text: texto },
+  });
+}
+
+/* --------------------------------- webhook --------------------------------- */
+
+export type UazWebhook = {
+  id: string;
+  url: string;
+  enabled: boolean;
+  events: string[];
+  excludeMessages: string[];
+  addUrlEvents: boolean;
+  addUrlTypesMessages: boolean;
+};
+
+/** Webhook configurado na instância. `GET /webhook`, confirmado contra a instância real. */
+export function webhookAtual(token: string) {
+  return chamar<UazWebhook[]>("/webhook", { method: "GET", auth: instancia(token) });
+}
+
+/**
+ * Liga o webhook da instância na automação (Layla). Toda vez que o painel
+ * troca de instância, a instância nova precisa disso — o webhook é por
+ * instância, não segue o número automaticamente.
+ *
+ * `excludeMessages` evita loop: sem isso, a própria resposta da Layla
+ * (enviada via `/send/text`) disparava o webhook de novo.
+ */
+export function configurarWebhook(token: string, url: string) {
+  return chamar<UazWebhook[]>("/webhook", {
+    auth: instancia(token),
+    body: {
+      url,
+      enabled: true,
+      events: ["messages"],
+      excludeMessages: ["wasSentByApi", "isGroupYes"],
+    },
+  });
+}

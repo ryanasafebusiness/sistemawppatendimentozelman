@@ -1,0 +1,360 @@
+"use client";
+
+import {
+  AlertTriangle,
+  ChevronDown,
+  Clock,
+  MessageSquare,
+  RotateCcw,
+  UserCheck,
+  Users,
+} from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import useSWR from "swr";
+
+import { Avatar } from "@/components/avatar";
+import type { ConversaMesclada } from "@/lib/data/atendimento";
+import { formatDateTime } from "@/lib/format";
+
+import { ConversaPainel } from "./conversa-painel";
+import { carregarFotosAction } from "./fotos-action";
+
+const POLL_MS = 15_000;
+const ATENDENTE_KEY = "zelmansystem:atendente";
+
+const PAGINA = 50;
+
+type Props = {
+  initialConversations: ConversaMesclada[];
+  initialAviso: string | null;
+  initialError: string | null;
+  initialTemMais: boolean;
+};
+
+export function ConversationsTable({
+  initialConversations,
+  initialAviso,
+  initialError,
+  initialTemMais,
+}: Props) {
+  const [atendente, setAtendente] = useState("");
+  const [selecionada, setSelecionada] = useState<string | null>(
+    initialConversations[0]?.chatid ?? null,
+  );
+  const [limite, setLimite] = useState(PAGINA);
+  const [grupos, setGrupos] = useState(false);
+
+  // SWR fetcher
+  const fetcher = async (url: string) => {
+    const res = await fetch(url);
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+    return body as { conversas: ConversaMesclada[]; aviso: string | null; temMais: boolean };
+  };
+
+  const url = `/api/conversations?limit=${limite}&grupos=${grupos ? 1 : 0}`;
+  
+  const { data, error: swrError, mutate } = useSWR(url, fetcher, {
+    fallbackData: { conversas: initialConversations, aviso: initialAviso, temMais: initialTemMais },
+    refreshInterval: POLL_MS,
+    revalidateOnFocus: true,
+  });
+
+  // Mantemos um state local para permitir atualizações otimistas do chat
+  // sem precisar dar mutate local no array inteiro do SWR, que é meio complexo com listagens paginadas.
+  // Wait, actually SWR returns `data`, we can just use `data.conversas` and apply optimistic updates via a local override dictionary.
+  const [optimisticState, setOptimisticState] = useState<
+    Record<
+      string,
+      { paused: boolean; assumedBy: string | null; naoLidas: number; precisaAtendente: boolean }
+    >
+  >({});
+  const error = swrError ? (swrError instanceof Error ? swrError.message : String(swrError)) : null;
+  const conversasBase = data?.conversas ?? initialConversations;
+  const aviso = data?.aviso ?? initialAviso;
+  const temMais = data?.temMais ?? initialTemMais;
+
+  // Mescla o estado real do servidor com o estado otimista da sessão
+  const conversas = conversasBase.map((c) => {
+    if (optimisticState[c.chatid]) {
+      return { ...c, ...optimisticState[c.chatid] };
+    }
+    return c;
+  });
+
+  useEffect(() => {
+    setAtendente(localStorage.getItem(ATENDENTE_KEY) ?? "");
+  }, []);
+
+  function onAtendenteChange(value: string) {
+    setAtendente(value);
+    localStorage.setItem(ATENDENTE_KEY, value);
+  }
+
+  const refresh = useCallback(() => {
+    mutate();
+  }, [mutate]);
+
+  const onEstadoMudou = useCallback(
+    (chatid: string, paused: boolean, assumedBy: string | null, precisaAtendente: boolean) => {
+      setOptimisticState((prev) => ({
+        ...prev,
+        [chatid]: {
+          ...(prev[chatid] ?? { naoLidas: 0 }),
+          paused,
+          assumedBy,
+          precisaAtendente,
+        },
+      }));
+    },
+    [],
+  );
+
+  /**
+   * Some com o badge de não lidas assim que a conversa é aberta.
+   */
+  const onLido = useCallback((chatid: string) => {
+    setOptimisticState((prev) => {
+      const current = prev[chatid];
+      // Se não havia badge antes ou já foi limpo, não re-renderiza
+      if (current?.naoLidas === 0) return prev; 
+      
+      return {
+        ...prev,
+        [chatid]: { ...current, naoLidas: 0 },
+      };
+    });
+  }, []);
+
+  /**
+   * Fotos de perfil, carregadas DEPOIS da lista aparecer.
+   *
+   * Custa ~1,5s para 30 contatos e a maioria não tem foto (medido: 3%), então
+   * isso jamais pode entrar no caminho crítico. A lista pinta com as iniciais
+   * e as poucas fotos existentes entram por cima quando chegam.
+   */
+  const [fotos, setFotos] = useState<Record<string, string | null>>({});
+
+  useEffect(() => {
+    const pendentes = conversas
+      .map((c) => c.chatid)
+      .filter((id) => !(id in fotos))
+      .slice(0, 60);
+    if (pendentes.length === 0) return;
+
+    let vivo = true;
+    carregarFotosAction(pendentes).then((r) => {
+      if (!vivo) return;
+      setFotos((prev) => ({
+        // Marca como resolvido mesmo em erro, senão tenta de novo sem parar.
+        ...Object.fromEntries(pendentes.map((id) => [id, null])),
+        ...prev,
+        ...(r.ok ? r.fotos : {}),
+      }));
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [conversas, fotos]);
+
+  const atual = conversas.find((c) => c.chatid === selecionada) ?? null;
+  const atualComFoto = atual
+    ? { ...atual, avatar: atual.avatar ?? fotos[atual.chatid] ?? null }
+    : null;
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+            Atendimento
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 dark:text-slate-500">Conversas do WhatsApp.</p>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-2xl bg-white dark:bg-slate-950 p-2 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
+          <div className="relative">
+            <UserCheck className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+            <input
+              value={atendente}
+              onChange={(e) => onAtendenteChange(e.target.value)}
+              placeholder="Seu nome"
+              className="w-40 rounded-xl bg-slate-50 dark:bg-slate-900/50 py-2 pr-3 pl-9 text-sm text-slate-900 dark:text-slate-100 outline-none transition-colors focus:bg-slate-100 dark:bg-slate-800"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const novo = !grupos;
+              setGrupos(novo);
+              // mutate triggered automatically due to dependency change
+            }}
+            title={grupos ? "Ocultar grupos" : "Mostrar grupos"}
+            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors ${
+              grupos
+                ? "bg-slate-900 text-white hover:bg-slate-800"
+                : "bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800"
+            }`}
+          >
+            <Users className="size-4" />
+            Grupos
+          </button>
+          <button
+            type="button"
+            onClick={() => refresh()}
+            className="flex items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-900 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 transition-colors hover:bg-slate-100 dark:bg-slate-800"
+          >
+            <RotateCcw className="size-4" />
+            Atualizar
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 shadow-sm">
+          {error}
+        </div>
+      )}
+      {aviso && (
+        <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-sm">
+          {aviso}
+        </div>
+      )}
+
+      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[320px_1fr] lg:gap-4">
+        <aside className={`${selecionada ? "hidden lg:block" : "block"} flex-1 min-h-0 overflow-y-auto rounded-[1.5rem] bg-white dark:bg-slate-950 p-2 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10`}>
+          {conversas.length === 0 && !aviso && (
+            <div className="flex flex-col items-center justify-center py-16">
+              <div className="mb-4 rounded-full bg-slate-50 dark:bg-slate-900 p-4">
+                <MessageSquare className="size-8 text-slate-300" />
+              </div>
+              <p className="font-medium text-slate-500 dark:text-slate-400 dark:text-slate-500">Nenhuma conversa ainda.</p>
+            </div>
+          )}
+
+          {conversas.map((c) => (
+            <ConversaItem
+              key={c.chatid}
+              conversa={c}
+              ativa={c.chatid === selecionada}
+              foto={fotos[c.chatid]}
+              onSelect={setSelecionada}
+            />
+          ))}
+
+          {temMais && (
+            <button
+              type="button"
+              onClick={() => {
+                const novo = limite + PAGINA;
+                setLimite(novo);
+              }}
+              className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:bg-slate-900"
+            >
+              <ChevronDown className="size-3.5" /> Carregar mais conversas
+            </button>
+          )}
+        </aside>
+
+        {atualComFoto ? (
+          <div className={`${!selecionada ? "hidden lg:flex" : "flex"} flex-1 min-h-0 flex-col`}>
+            <ConversaPainel
+              key={atualComFoto.chatid}
+              conversa={atualComFoto}
+              atendente={atendente}
+              onEstadoMudou={onEstadoMudou}
+              onLido={onLido}
+              onBack={() => setSelecionada(null)}
+            />
+          </div>
+        ) : (
+          <section className="hidden lg:flex min-h-0 flex-1 items-center justify-center rounded-[1.5rem] bg-white dark:bg-slate-950 text-sm text-slate-400 dark:text-slate-500 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
+            Selecione uma conversa.
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const ConversaItem = React.memo(
+  function ConversaItem({
+    conversa: c,
+    ativa,
+    foto,
+    onSelect,
+  }: {
+    conversa: ConversaMesclada;
+    ativa: boolean;
+    foto: string | null | undefined;
+    onSelect: (id: string) => void;
+  }) {
+    return (
+      <button
+        type="button"
+        onClick={() => onSelect(c.chatid)}
+        className={`mb-1 flex w-full items-start gap-3 rounded-2xl p-3 text-left transition-colors ${
+          ativa ? "bg-slate-100 dark:bg-slate-800" : "hover:bg-slate-50 dark:bg-slate-900"
+        }`}
+      >
+        <Avatar nome={c.nome} url={c.avatar ?? foto} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+              {c.nome}
+            </span>
+            {c.naoLidas > 0 && (
+              <span className="shrink-0 rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-white">
+                {c.naoLidas}
+              </span>
+            )}
+          </div>
+          <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500">
+            <Clock className="size-3" />
+            {formatDateTime(c.ultimaMensagemEm)}
+          </div>
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {c.precisaAtendente && (
+              <Badge tone="red">
+                <AlertTriangle className="mr-1 size-2.5" /> Precisa de atendente
+              </Badge>
+            )}
+            <Badge tone={c.paused ? "amber" : "emerald"}>
+              {c.paused ? "Pausado" : "Automático"}
+            </Badge>
+            {c.assumedBy && <Badge tone="blue">{c.assumedBy}</Badge>}
+          </div>
+        </div>
+      </button>
+    );
+  },
+  (prev, next) => {
+    return (
+      prev.ativa === next.ativa &&
+      prev.foto === next.foto &&
+      prev.conversa.chatid === next.conversa.chatid &&
+      prev.conversa.ultimaMensagemEm === next.conversa.ultimaMensagemEm &&
+      prev.conversa.naoLidas === next.conversa.naoLidas &&
+      prev.conversa.paused === next.conversa.paused &&
+      prev.conversa.assumedBy === next.conversa.assumedBy &&
+      prev.conversa.precisaAtendente === next.conversa.precisaAtendente
+    );
+  }
+);
+
+const TONES = {
+  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200/60",
+  amber: "bg-amber-50 text-amber-700 ring-amber-200/60",
+  blue: "bg-blue-50 text-blue-700 ring-blue-200/60",
+  red: "bg-red-50 text-red-700 ring-red-200/60",
+} as const;
+
+function Badge({ tone, children }: { tone: keyof typeof TONES; children: React.ReactNode }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${TONES[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}

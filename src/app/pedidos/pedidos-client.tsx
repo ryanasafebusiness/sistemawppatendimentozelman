@@ -1,0 +1,277 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Edit2, Package, Receipt, Trash2, X } from "lucide-react";
+
+import { useToast } from "@/components/toast";
+import { Button, ConfirmDialog, Field, inputClass, Modal } from "@/components/ui";
+import { formatDateTime } from "@/lib/format";
+import type { Order } from "@/lib/types";
+
+import { atualizarPedidoAction, excluirPedidoAction } from "./actions";
+
+export function PedidosClient({
+  pedidosIniciais,
+  erroInicial,
+}: {
+  pedidosIniciais: Order[];
+  erroInicial: string | null;
+}) {
+  const [pedidos, setPedidos] = useState(pedidosIniciais);
+  const [ampliada, setAmpliada] = useState<string | null>(null);
+  const [editando, setEditando] = useState<Order | null>(null);
+  const [excluindo, setExcluindo] = useState<Order | null>(null);
+  const [pending, startTransition] = useTransition();
+  const toast = useToast();
+
+  function onSalvo(pedido: Order) {
+    setPedidos((prev) => prev.map((p) => (p.id === pedido.id ? pedido : p)));
+    setEditando(null);
+    toast.success("Pedido atualizado.");
+  }
+
+  function confirmarExclusao() {
+    const alvo = excluindo;
+    if (!alvo) return;
+    startTransition(async () => {
+      const r = await excluirPedidoAction(alvo.id);
+      if (!r.ok) {
+        toast.error(r.error);
+        return;
+      }
+      setPedidos((prev) => prev.filter((p) => p.id !== alvo.id));
+      setExcluindo(null);
+      toast.success("Pedido excluído.");
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      {erroInicial && (
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+          {erroInicial}
+        </div>
+      )}
+
+      {pedidos.length === 0 && !erroInicial && (
+        <div className="flex flex-col items-center justify-center rounded-[1.5rem] border border-dashed border-slate-200 dark:border-slate-800 py-16 text-center">
+          <div className="rounded-2xl bg-slate-50 dark:bg-slate-900 p-4 mb-4">
+            <Package className="size-8 text-slate-400 dark:text-slate-500" />
+          </div>
+          <p className="font-medium text-slate-500 dark:text-slate-400 text-balance">
+            Nenhum pedido registrado ainda.
+          </p>
+        </div>
+      )}
+
+      {pedidos.map((p) => (
+        <div
+          key={p.id}
+          className="group flex flex-wrap items-start gap-4 rounded-[1.5rem] bg-white dark:bg-slate-950 p-5 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10 transition-colors hover:bg-slate-50 dark:hover:bg-slate-900/50"
+        >
+          {p.receipt_image_url ? (
+            <button
+              type="button"
+              onClick={() => setAmpliada(p.receipt_image_url!)}
+              className="relative size-20 shrink-0 overflow-hidden rounded-[1rem] ring-1 ring-inset ring-black/10 dark:ring-white/10 transition-transform group-hover:scale-[1.02]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={p.receipt_image_url}
+                alt="Comprovante"
+                className="size-full object-cover"
+              />
+              <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+                <Receipt className="size-6 text-white" />
+              </div>
+            </button>
+          ) : (
+            <div className="flex size-20 shrink-0 items-center justify-center rounded-[1rem] bg-slate-100 dark:bg-slate-800 text-slate-400 ring-1 ring-inset ring-black/5 dark:ring-white/5">
+              <Receipt className="size-6" />
+            </div>
+          )}
+
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold text-slate-900 dark:text-slate-100">
+              {p.customer_name || "Sem nome"}
+            </div>
+            <div className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{p.sender}</div>
+
+            <div className="mt-1.5 text-sm text-slate-700 dark:text-slate-300">
+              {p.product_name ? (
+                <>
+                  {p.product_name}
+                  {p.quantity ? ` — ${p.quantity}x` : ""}
+                </>
+              ) : (
+                <span className="text-slate-400 dark:text-slate-500">Produto não informado</span>
+              )}
+            </div>
+
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm tabular-nums">
+              <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 font-mono text-xs text-slate-700 dark:text-slate-300 ring-1 ring-inset ring-slate-200 dark:ring-slate-700">
+                {p.shopee_order_id ? `ID Shopee: ${p.shopee_order_id}` : "Sem ID da Shopee"}
+              </span>
+              <span className="text-xs text-slate-400">{formatDateTime(p.created_at)}</span>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 gap-2">
+            <Button className="rounded-xl px-3" onClick={() => setEditando(p)} aria-label="Editar">
+              <Edit2 className="size-4" />
+            </Button>
+            <Button
+              variant="danger"
+              className="rounded-xl px-3"
+              onClick={() => setExcluindo(p)}
+              aria-label="Excluir"
+            >
+              <Trash2 className="size-4" />
+            </Button>
+          </div>
+        </div>
+      ))}
+
+      {editando && (
+        <PedidoForm pedido={editando} onCancel={() => setEditando(null)} onSaved={onSalvo} />
+      )}
+
+      {excluindo && (
+        <ConfirmDialog
+          title="Excluir pedido"
+          confirmLabel="Excluir definitivamente"
+          busy={pending}
+          message={
+            <>
+              Excluir o pedido de <strong>{excluindo.customer_name || excluindo.sender}</strong>{" "}
+              permanentemente? Essa ação não pode ser desfeita.
+            </>
+          }
+          onConfirm={confirmarExclusao}
+          onCancel={() => setExcluindo(null)}
+        />
+      )}
+
+      {ampliada && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-6 backdrop-blur-sm"
+          onClick={() => setAmpliada(null)}
+        >
+          <button
+            type="button"
+            className="absolute right-6 top-6 rounded-full bg-white/10 p-2 text-white hover:bg-white/20 transition-colors"
+            onClick={() => setAmpliada(null)}
+          >
+            <X className="size-6" />
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ampliada}
+            alt="Comprovante ampliado"
+            className="max-h-full max-w-full rounded-2xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PedidoForm({
+  pedido,
+  onCancel,
+  onSaved,
+}: {
+  pedido: Order;
+  onCancel: () => void;
+  onSaved: (pedido: Order) => void;
+}) {
+  const [customerName, setCustomerName] = useState(pedido.customer_name ?? "");
+  const [productName, setProductName] = useState(pedido.product_name ?? "");
+  const [quantity, setQuantity] = useState(pedido.quantity ? String(pedido.quantity) : "");
+  const [shopeeOrderId, setShopeeOrderId] = useState(pedido.shopee_order_id ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    startTransition(async () => {
+      const r = await atualizarPedidoAction(pedido.id, {
+        customerName,
+        productName,
+        quantity,
+        shopeeOrderId,
+      });
+      if (r.ok) {
+        onSaved(r.pedido);
+      } else {
+        setError(r.error);
+      }
+    });
+  }
+
+  return (
+    <Modal title="Editar pedido" onClose={onCancel}>
+      <form onSubmit={submit} className="space-y-4">
+        <Field label="Nome do cliente">
+          <input
+            autoFocus
+            value={customerName}
+            onChange={(e) => setCustomerName(e.target.value)}
+            disabled={pending}
+            className={inputClass}
+          />
+        </Field>
+
+        <div className="grid grid-cols-3 gap-4">
+          <div className="col-span-2">
+            <Field label="Produto">
+              <input
+                value={productName}
+                onChange={(e) => setProductName(e.target.value)}
+                disabled={pending}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+          <Field label="Quantidade">
+            <input
+              type="number"
+              step="1"
+              min="1"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              disabled={pending}
+              className={inputClass}
+            />
+          </Field>
+        </div>
+
+        <Field label="ID do pedido na Shopee">
+          <input
+            value={shopeeOrderId}
+            onChange={(e) => setShopeeOrderId(e.target.value)}
+            disabled={pending}
+            className={`${inputClass} font-mono`}
+          />
+        </Field>
+
+        {error && (
+          <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
+            {error}
+          </div>
+        )}
+
+        <div className="flex justify-end gap-2 pt-2">
+          <Button onClick={onCancel} disabled={pending}>
+            Cancelar
+          </Button>
+          <Button type="submit" variant="primary" disabled={pending}>
+            {pending ? "Salvando..." : "Salvar"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

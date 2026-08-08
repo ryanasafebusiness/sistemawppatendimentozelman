@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Painel Zelman System
 
-## Getting Started
+Painel administrativo interno da Zelman System (atendente de vendas no WhatsApp).
+Next.js (App Router) + Supabase (service role, apenas server-side) + webhooks n8n.
 
-First, run the development server:
+Sem autenticação — ferramenta interna de uso pessoal.
+
+## Rodando localmente
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # preencha os valores
+npm install
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Variáveis de ambiente
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variável | Descrição |
+| --- | --- |
+| `SUPABASE_URL` | URL do projeto Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service role key (**nunca** exposta ao browser) |
+| `N8N_BASE_URL` | Base do n8n, sem barra no fim (ex: `https://n8n.exemplo.com`) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Nenhuma delas tem prefixo `NEXT_PUBLIC_`, então nenhuma vai para o bundle do
+cliente. Todo acesso ao banco passa por código server-side
+(`src/lib/supabase.ts`, marcado com `server-only`).
 
-## Learn More
+## Seções
 
-To learn more about Next.js, take a look at the following resources:
+### Atendimento (`/atendimento`)
+Lista conversas do WhatsApp com opções de pausar/retomar a Zelman System e assumir/devolver
+o atendimento. Polling automático a cada 15 segundos.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Produtos (`/produtos`)
+CRUD completo de produtos (nome, descrição, preço, estoque, ativo/inativo).
+Toda alteração dispara reindexação da busca semântica via webhook do n8n.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Conhecimento (`/conhecimento`)
+Gerencia as duas fontes de conhecimento da Zelman System:
+- **Regras de negócio** — textos curtos com título (ex: política de troca, horário).
+  CRUD completo com toggle ativo/inativo inline.
+- **Documentos** — upload de arquivos `.txt` e `.md`. O conteúdo é extraído como
+  texto puro e salvo no banco. Limitação: `.pdf` e `.docx` não são suportados ainda.
 
-## Deploy on Vercel
+Toda alteração dispara reindexação da busca semântica via webhook do n8n.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Estrutura
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `src/lib/env.ts` — leitura validada das env vars
+- `src/lib/supabase.ts` — client Supabase server-side único (service role)
+- `src/lib/reindex.ts` — `reindex('produtos' | 'conhecimento')`, dispara o
+  webhook do n8n em modo best-effort (falha é logada, não quebra o CRUD)
+- `src/lib/data/` — camada de dados (products, conversations, knowledge)
+- `src/app/atendimento` · `src/app/produtos` · `src/app/conhecimento` — seções
