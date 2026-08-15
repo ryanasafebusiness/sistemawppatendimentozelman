@@ -69,7 +69,7 @@ export function ConversationsTable({
   // `data` como sinal de "já buscou". Este flag é esse sinal.
   const [buscouDoCliente, setBuscouDoCliente] = useState(false);
 
-  const { data, error: swrError, mutate } = useSWR(url, fetcher, {
+  const { data, error: swrError, mutate, isValidating } = useSWR(url, fetcher, {
     fallbackData: { conversas: initialConversations, aviso: initialAviso, temMais: initialTemMais },
     refreshInterval: POLL_MS,
     revalidateOnFocus: true,
@@ -82,7 +82,13 @@ export function ConversationsTable({
   const [optimisticState, setOptimisticState] = useState<
     Record<
       string,
-      { paused: boolean; assumedBy: string | null; naoLidas: number; precisaAtendente: boolean }
+      {
+        paused: boolean;
+        assumedBy: string | null;
+        naoLidas: number;
+        precisaAtendente: boolean;
+        updatedAt: string;
+      }
     >
   >({});
 
@@ -110,7 +116,19 @@ export function ConversationsTable({
   // cliente que ia chamar alguém, e cada minuto conta. Entre duas escaladas, a
   // mais antiga primeiro — é quem espera há mais tempo.
   const conversas = conversasBase
-    .map((c) => (optimisticState[c.chatid] ? { ...c, ...optimisticState[c.chatid] } : c))
+    .map((c) => {
+      const patch = optimisticState[c.chatid];
+      if (!patch) return c;
+
+      const convergiu =
+        c.paused === patch.paused &&
+        c.assumedBy === patch.assumedBy &&
+        c.precisaAtendente === patch.precisaAtendente &&
+        c.naoLidas === patch.naoLidas;
+      const servidorAtualizado = c.updatedAt > patch.updatedAt;
+
+      return convergiu || servidorAtualizado ? c : { ...c, ...patch };
+    })
     .sort((a, b) => {
       if (a.precisaAtendente !== b.precisaAtendente) return a.precisaAtendente ? -1 : 1;
       if (a.precisaAtendente) {
@@ -118,6 +136,13 @@ export function ConversationsTable({
       }
       return 0;
     });
+
+  const selecionadaEfetiva =
+    selecionada && conversas.some((c) => c.chatid === selecionada)
+      ? selecionada
+      : selecionada
+        ? conversas[0]?.chatid ?? null
+        : null;
 
   function onAtendenteChange(value: string) {
     setAtendenteEditado(value);
@@ -137,6 +162,7 @@ export function ConversationsTable({
           paused,
           assumedBy,
           precisaAtendente,
+          updatedAt: new Date().toISOString(),
         },
       }));
       // O banner e o contador da sidebar vivem fora desta árvore e têm o
@@ -159,7 +185,7 @@ export function ConversationsTable({
       
       return {
         ...prev,
-        [chatid]: { ...current, naoLidas: 0 },
+        [chatid]: { ...current, naoLidas: 0, updatedAt: new Date().toISOString() },
       };
     });
   }, []);
@@ -195,7 +221,7 @@ export function ConversationsTable({
     };
   }, [conversas, fotos]);
 
-  const atual = conversas.find((c) => c.chatid === selecionada) ?? null;
+  const atual = conversas.find((c) => c.chatid === selecionadaEfetiva) ?? null;
   const atualComFoto = atual
     ? { ...atual, avatar: atual.avatar ?? fotos[atual.chatid] ?? null }
     : null;
@@ -210,14 +236,22 @@ export function ConversationsTable({
           <p className="text-sm text-slate-500 dark:text-slate-400 dark:text-slate-500">Conversas do WhatsApp.</p>
         </div>
 
-        <div className="flex items-center gap-3 rounded-2xl bg-white dark:bg-slate-950 p-2 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
+        <div
+          className="flex items-center gap-3 rounded-2xl bg-white dark:bg-slate-950 p-2 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10"
+          aria-busy={isValidating}
+        >
           <div className="relative">
+            <label htmlFor="atendente" className="sr-only">
+              Seu nome
+            </label>
             <UserCheck className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
             <input
+              id="atendente"
               value={atendente}
               onChange={(e) => onAtendenteChange(e.target.value)}
               placeholder="Seu nome"
-              className="w-40 rounded-xl bg-slate-50 dark:bg-slate-900/50 py-2 pr-3 pl-9 text-sm text-slate-900 dark:text-slate-100 outline-none transition-colors focus:bg-slate-100 dark:bg-slate-800"
+              aria-label="Seu nome"
+              className="w-40 rounded-xl bg-slate-50 dark:bg-slate-900/50 py-2 pr-3 pl-9 text-sm text-slate-900 dark:text-slate-100 outline-none transition-colors focus:bg-slate-100 dark:focus:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
             />
           </div>
           <button
@@ -227,6 +261,7 @@ export function ConversationsTable({
               setGrupos(novo);
               // mutate triggered automatically due to dependency change
             }}
+            aria-pressed={grupos}
             title={grupos ? "Ocultar grupos" : "Mostrar grupos"}
             className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors ${
               grupos
@@ -240,10 +275,11 @@ export function ConversationsTable({
           <button
             type="button"
             onClick={() => refresh()}
-            className="flex items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-900 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 transition-colors hover:bg-slate-100 dark:bg-slate-800"
+            disabled={isValidating}
+            className="flex items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-900 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 transition-colors hover:bg-slate-100 dark:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <RotateCcw className="size-4" />
-            Atualizar
+            {isValidating ? "Atualizando..." : "Atualizar"}
           </button>
         </div>
       </div>
@@ -260,7 +296,10 @@ export function ConversationsTable({
       )}
 
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[320px_1fr] lg:gap-4">
-        <aside className={`${selecionada ? "hidden lg:block" : "block"} flex-1 min-h-0 overflow-y-auto rounded-[1.5rem] bg-white dark:bg-slate-950 p-2 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10`}>
+        <aside
+          className={`${selecionadaEfetiva ? "hidden lg:block" : "block"} flex-1 min-h-0 overflow-y-auto rounded-[1.5rem] bg-white dark:bg-slate-950 p-2 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10`}
+          aria-busy={isValidating}
+        >
           {conversas.length === 0 && !aviso && (
             <div className="flex flex-col items-center justify-center py-16">
               <div className="mb-4 rounded-full bg-slate-50 dark:bg-slate-900 p-4">
@@ -287,7 +326,7 @@ export function ConversationsTable({
                 const novo = limite + PAGINA;
                 setLimite(novo);
               }}
-              className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:bg-slate-900"
+              className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
             >
               <ChevronDown className="size-3.5" /> Carregar mais conversas
             </button>
@@ -295,7 +334,7 @@ export function ConversationsTable({
         </aside>
 
         {atualComFoto ? (
-          <div className={`${!selecionada ? "hidden lg:flex" : "flex"} flex-1 min-h-0 flex-col`}>
+          <div className={`${!selecionadaEfetiva ? "hidden lg:flex" : "flex"} flex-1 min-h-0 flex-col`}>
             <ConversaPainel
               key={atualComFoto.chatid}
               conversa={atualComFoto}
@@ -331,6 +370,7 @@ const ConversaItem = React.memo(
       <button
         type="button"
         onClick={() => onSelect(c.chatid)}
+        aria-current={ativa ? "true" : undefined}
         // Quem precisa de atendente fica vermelho mesmo quando é a conversa
         // aberta: o estado "ativa" não pode apagar o alerta.
         className={`mb-1 flex w-full items-start gap-3 rounded-2xl p-3 text-left transition-colors ${
@@ -341,7 +381,7 @@ const ConversaItem = React.memo(
             : ativa
               ? "bg-slate-100 dark:bg-slate-800"
               : "hover:bg-slate-50 dark:bg-slate-900"
-        }`}
+        } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950`}
       >
         <Avatar nome={c.nome} url={c.avatar ?? foto} />
         <div className="min-w-0 flex-1">

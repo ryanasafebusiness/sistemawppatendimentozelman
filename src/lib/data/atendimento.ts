@@ -11,6 +11,7 @@ export type ConversaMesclada = {
   nome: string;
   avatar: string | null;
   ultimaMensagemEm: string | null;
+  updatedAt: string;
   naoLidas: number;
   grupo: boolean;
   /** Estado vindo do Supabase; false/null quando ainda não existe linha. */
@@ -137,6 +138,7 @@ export async function listarAtendimento(
         ultimaMensagemEm: c.wa_lastMsgTimestamp
           ? new Date(c.wa_lastMsgTimestamp).toISOString()
           : null,
+        updatedAt: new Date(estado?.updated_at ?? Date.now()).toISOString(),
         naoLidas: c.wa_unreadCount ?? 0,
         grupo: c.wa_isGroup,
         paused: estado?.paused ?? false,

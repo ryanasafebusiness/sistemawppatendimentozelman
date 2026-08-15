@@ -251,6 +251,12 @@ export const ConversaPainel = React.memo(function ConversaPainel({
     setLimite(novo);
   }
 
+  function onScrollMensagens(e: React.UIEvent<HTMLDivElement>) {
+    const alvo = e.currentTarget;
+    const pertoDoFim = alvo.scrollHeight - alvo.scrollTop - alvo.clientHeight < 48;
+    rolarAoFim.current = pertoDoFim;
+  }
+
   function enviar(e: React.FormEvent) {
     e.preventDefault();
     const corpo = texto.trim();
@@ -422,7 +428,11 @@ export const ConversaPainel = React.memo(function ConversaPainel({
         </div>
       )}
 
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-slate-50 dark:bg-slate-900/50 p-4">
+      <div
+        className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-slate-50 dark:bg-slate-900/50 p-4"
+        onScroll={onScrollMensagens}
+        aria-busy={carregando}
+      >
         {temMais && !carregando && (
           <div className="flex justify-center pb-2">
             <button
@@ -443,7 +453,14 @@ export const ConversaPainel = React.memo(function ConversaPainel({
 
         {erro && (
           <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
-            {erro}
+            <p>{erro}</p>
+            <button
+              type="button"
+              onClick={() => void mutate()}
+              className="mt-3 inline-flex items-center rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-red-50"
+            >
+              Tentar novamente
+            </button>
           </div>
         )}
 
@@ -515,7 +532,11 @@ export const ConversaPainel = React.memo(function ConversaPainel({
       </div>
 
       <form onSubmit={enviar} className="flex items-end gap-2 border-t border-slate-100 dark:border-slate-800/60 p-3">
+        <label htmlFor="mensagem" className="sr-only">
+          Escreva uma mensagem
+        </label>
         <textarea
+          id="mensagem"
           rows={1}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
@@ -526,12 +547,13 @@ export const ConversaPainel = React.memo(function ConversaPainel({
             }
           }}
           placeholder="Escreva uma mensagem..."
-          className="max-h-32 min-h-[42px] flex-1 resize-y rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-4 py-2.5 text-sm outline-none focus:border-slate-400 focus:bg-white dark:bg-slate-950"
+          aria-label="Escreva uma mensagem"
+          className="max-h-32 min-h-[42px] flex-1 resize-y rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-4 py-2.5 text-sm outline-none transition-colors focus:border-slate-400 focus:bg-white dark:focus:bg-slate-950 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
         />
         <button
           type="submit"
           disabled={!texto.trim()}
-          className="flex size-[42px] shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex size-[42px] shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
           aria-label="Enviar"
         >
           {enviando ? (
