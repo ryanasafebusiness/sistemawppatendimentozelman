@@ -20,6 +20,25 @@ export async function listConversations(): Promise<Conversation[]> {
   return (data ?? []) as Conversation[];
 }
 
+/**
+ * Só quem está esperando atendente humano.
+ *
+ * Existe separado de `listConversations()` porque isto é consultado de
+ * QUALQUER página do painel, a cada 15s, para alimentar o banner e o contador
+ * da sidebar. Vai direto no índice do Supabase e não toca a UazAPI — a lista
+ * completa de conversas custa ~1s por causa do `/chat/find`, e pagar isso em
+ * Produtos ou Configurações não faria sentido.
+ */
+export async function listarEscalacoes(): Promise<string[]> {
+  const { data, error } = await supabase()
+    .from("conversations")
+    .select("sender")
+    .eq("needs_attention", true);
+
+  if (error) throw new Error(`Erro ao listar escalações: ${error.message}`);
+  return (data ?? []).map((l) => (l as { sender: string }).sender);
+}
+
 function digitos(jid: string): string {
   return jid.replace(/\D/g, "");
 }

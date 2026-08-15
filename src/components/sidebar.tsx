@@ -6,6 +6,7 @@ import { useState } from "react";
 import { MessageSquare, Package, BookOpen, LogOut, Smartphone, Menu, X } from "lucide-react";
 
 import { logoutAction } from "@/app/login/actions";
+import { ContadorEscalacoes } from "@/components/escalacoes";
 import { NAV } from "@/lib/nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -64,6 +65,7 @@ export function Sidebar({ userEmail }: { userEmail: string | null }) {
                 >
                   {icon}
                   {item.label}
+                  {item.href === "/atendimento" && <ContadorEscalacoes />}
                 </Link>
               );
             })}

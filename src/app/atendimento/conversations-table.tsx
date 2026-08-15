@@ -10,7 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
-import useSWR from "swr";
+import useSWR, { mutate as mutateGlobal } from "swr";
 
 import { Avatar } from "@/components/avatar";
 import type { ConversaMesclada } from "@/lib/data/atendimento";
@@ -102,13 +102,22 @@ export function ConversationsTable({
   const aviso = data?.aviso ?? initialAviso;
   const temMais = data?.temMais ?? initialTemMais;
 
-  // Mescla o estado real do servidor com o estado otimista da sessão
-  const conversas = conversasBase.map((c) => {
-    if (optimisticState[c.chatid]) {
-      return { ...c, ...optimisticState[c.chatid] };
-    }
-    return c;
-  });
+  // Mescla o estado real do servidor com o estado otimista da sessão, e sobe
+  // quem está esperando atendente para o topo.
+  //
+  // A ordenação por escalação vem ANTES da data porque o critério aqui não é
+  // "o que é mais recente" e sim "o que trava uma venda": a Layla já disse ao
+  // cliente que ia chamar alguém, e cada minuto conta. Entre duas escaladas, a
+  // mais antiga primeiro — é quem espera há mais tempo.
+  const conversas = conversasBase
+    .map((c) => (optimisticState[c.chatid] ? { ...c, ...optimisticState[c.chatid] } : c))
+    .sort((a, b) => {
+      if (a.precisaAtendente !== b.precisaAtendente) return a.precisaAtendente ? -1 : 1;
+      if (a.precisaAtendente) {
+        return (a.ultimaMensagemEm ?? "").localeCompare(b.ultimaMensagemEm ?? "");
+      }
+      return 0;
+    });
 
   function onAtendenteChange(value: string) {
     setAtendenteEditado(value);
@@ -130,6 +139,11 @@ export function ConversationsTable({
           precisaAtendente,
         },
       }));
+      // O banner e o contador da sidebar vivem fora desta árvore e têm o
+      // próprio polling de 15s. Sem este empurrão, resolver uma escalação
+      // deixaria o contador vermelho na tela por mais um ciclo — o que faz
+      // parecer que o clique não funcionou.
+      mutateGlobal("/api/escalacoes");
     },
     [],
   );
@@ -317,8 +331,16 @@ const ConversaItem = React.memo(
       <button
         type="button"
         onClick={() => onSelect(c.chatid)}
+        // Quem precisa de atendente fica vermelho mesmo quando é a conversa
+        // aberta: o estado "ativa" não pode apagar o alerta.
         className={`mb-1 flex w-full items-start gap-3 rounded-2xl p-3 text-left transition-colors ${
-          ativa ? "bg-slate-100 dark:bg-slate-800" : "hover:bg-slate-50 dark:bg-slate-900"
+          c.precisaAtendente
+            ? ativa
+              ? "bg-red-100 ring-1 ring-red-300 dark:bg-red-900/50 dark:ring-red-800"
+              : "bg-red-50 ring-1 ring-red-200 hover:bg-red-100 dark:bg-red-950/40 dark:ring-red-900/60 dark:hover:bg-red-950/70"
+            : ativa
+              ? "bg-slate-100 dark:bg-slate-800"
+              : "hover:bg-slate-50 dark:bg-slate-900"
         }`}
       >
         <Avatar nome={c.nome} url={c.avatar ?? foto} />
