@@ -45,7 +45,7 @@ export function ProductForm({ product, onCancel, onSaved }: Props) {
   }
 
   const border = (key: keyof ProductFormValues) =>
-    field === key ? " border-red-400" : "";
+    field === key ? " border-rose-400" : "";
 
   return (
     <Modal title={product ? "Editar produto" : "Novo produto"} onClose={onCancel}>
@@ -103,7 +103,7 @@ export function ProductForm({ product, onCancel, onSaved }: Props) {
         />
 
         {error && (
-          <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
             {error}
           </div>
         )}
@@ -112,13 +112,14 @@ export function ProductForm({ product, onCancel, onSaved }: Props) {
           <Button onClick={onCancel} disabled={pending}>
             Cancelar
           </Button>
-          <button
+          <Button
             type="submit"
+            variant="primary"
             disabled={pending}
-            className="rounded-md border border-neutral-900 bg-neutral-900 px-3 py-1.5 text-sm text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-2xl"
           >
             {pending ? "Salvando..." : "Salvar"}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

@@ -44,6 +44,8 @@ export function ConhecimentoClient({
   const fileInput = useRef<HTMLInputElement>(null);
   const { reindexing, runReindex, status: reindexStatus } = useReindex("conhecimento");
   const toast = useToast();
+  const regrasAtivas = rules.filter((rule) => rule.active).length;
+  const documentosAtivos = documents.filter((doc) => doc.active).length;
 
   /* --------------------------------- regras -------------------------------- */
 
@@ -125,41 +127,84 @@ export function ConhecimentoClient({
   }
 
   return (
-    <div className="flex flex-col h-full space-y-10">
+    <div className="flex flex-col gap-10">
       {initialError && (
-        <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 shadow-sm">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 shadow-sm dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
           {initialError}
         </div>
       )}
 
       {/* Regras Section */}
-      <section>
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Regras de negócio</h2>
-            <ReindexIndicator active={reindexing} status={reindexStatus} />
+      <section className="rounded-[2rem] border border-white/60 bg-white/80 p-5 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10 sm:p-6">
+        <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-3">
+            <div className="inline-flex items-center gap-2 rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-violet-700 ring-1 ring-inset ring-violet-200 dark:bg-violet-950/30 dark:text-violet-300 dark:ring-violet-900/60">
+              Base de resposta
+            </div>
+            <div className="flex items-center gap-3">
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+                Regras de negócio
+              </h2>
+              <ReindexIndicator active={reindexing} status={reindexStatus} />
+            </div>
+            <p className="max-w-2xl text-sm text-slate-500 dark:text-slate-400">
+              Regras curtas e diretas para orientar respostas, com ativação visual rápida e revisão simples.
+            </p>
           </div>
           
-          <Button variant="primary" onClick={() => setEditing(null)} className="flex items-center gap-2 rounded-xl">
+          <Button variant="primary" onClick={() => setEditing(null)} className="flex items-center gap-2 rounded-2xl">
             <Plus className="size-4" />
             Nova regra
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-inset ring-slate-200/70 dark:bg-slate-900/70 dark:ring-slate-800">
+            <div className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+              Regras
+            </div>
+            <div className="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">
+              {rules.length}
+            </div>
+          </div>
+          <div className="rounded-2xl bg-violet-50 px-4 py-3 ring-1 ring-inset ring-violet-200/70 dark:bg-violet-950/30 dark:ring-violet-900/60">
+            <div className="text-xs font-medium uppercase tracking-[0.18em] text-violet-700 dark:text-violet-300">
+              Ativas
+            </div>
+            <div className="mt-1 text-xl font-semibold text-violet-900 dark:text-violet-100">
+              {regrasAtivas}
+            </div>
+          </div>
+          <div className="rounded-2xl bg-emerald-50 px-4 py-3 ring-1 ring-inset ring-emerald-200/70 dark:bg-emerald-950/30 dark:ring-emerald-900/60">
+            <div className="text-xs font-medium uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
+              Documentos
+            </div>
+            <div className="mt-1 text-xl font-semibold text-emerald-900 dark:text-emerald-100">
+              {documents.length} · {documentosAtivos} ativos
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
           {rules.length === 0 && (
-            <div className="col-span-full flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 py-12">
-              <div className="rounded-full bg-slate-50 dark:bg-slate-900 p-4 mb-4">
+            <div className="col-span-full flex flex-col items-center justify-center rounded-[2rem] border border-dashed border-slate-200 bg-white/70 py-12 shadow-sm dark:border-slate-800 dark:bg-slate-950/60">
+              <div className="mb-4 rounded-full bg-violet-50 p-4 dark:bg-violet-950/30">
                 <Lightbulb className="size-8 text-slate-300" />
               </div>
-              <p className="text-slate-500 dark:text-slate-400 dark:text-slate-500 font-medium">Nenhuma regra cadastrada.</p>
+              <p className="font-medium text-slate-500 dark:text-slate-400">
+                Nenhuma regra cadastrada.
+              </p>
             </div>
           )}
           
           {rules.map((rule) => (
             <div 
               key={rule.id} 
-              className={`flex flex-col justify-between rounded-[1.5rem] bg-white dark:bg-slate-950 p-5 shadow-sm ring-1 transition-all hover:shadow-md ${rule.active ? 'ring-slate-900/5 dark:ring-slate-100/10' : 'ring-slate-200 dark:ring-slate-800 bg-slate-50 dark:bg-slate-900/50'}`}
+              className={`flex flex-col justify-between rounded-[1.75rem] border p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg ${
+                rule.active
+                  ? "border-white/70 bg-white/90 ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/90 dark:ring-slate-100/10"
+                  : "border-slate-200/80 bg-slate-50/90 ring-1 ring-slate-200/60 dark:border-slate-800 dark:bg-slate-900/70 dark:ring-slate-800"
+              }`}
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -176,11 +221,11 @@ export function ConhecimentoClient({
                 />
               </div>
 
-              <div className="mt-5 pt-4 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800/60">
-                <Button className="rounded-xl px-3" onClick={() => setEditing(rule)}>
+              <div className="mt-5 flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800/60">
+                <Button className="rounded-2xl px-3" onClick={() => setEditing(rule)}>
                   <Edit2 className="size-4 text-slate-500 dark:text-slate-400 dark:text-slate-500" />
                 </Button>
-                <Button variant="danger" className="rounded-xl px-3" onClick={() => setDeleting({ kind: "rule", id: rule.id, label: rule.title })}>
+                <Button variant="danger" className="rounded-2xl px-3" onClick={() => setDeleting({ kind: "rule", id: rule.id, label: rule.title })}>
                   <Trash2 className="size-4" />
                 </Button>
               </div>
@@ -190,11 +235,25 @@ export function ConhecimentoClient({
       </section>
 
       {/* Documentos Section */}
-      <section>
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Documentos</h2>
-            {uploading && <span className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full"><Loader2 className="size-3 animate-spin"/> Enviando...</span>}
+      <section className="rounded-[2rem] border border-white/60 bg-white/80 p-5 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10 sm:p-6">
+        <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-3">
+            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:ring-emerald-900/60">
+              Conteúdo de apoio
+            </div>
+            <div className="flex items-center gap-3">
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+                Documentos
+              </h2>
+              {uploading && (
+                <span className="flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:ring-emerald-900/60">
+                  <Loader2 className="size-3 animate-spin" /> Enviando...
+                </span>
+              )}
+            </div>
+            <p className="max-w-2xl text-sm text-slate-500 dark:text-slate-400">
+              Arquivos curtos para alimentar a base de conhecimento com leitura direta e atualização rápida.
+            </p>
           </div>
           
           <input
@@ -208,7 +267,7 @@ export function ConhecimentoClient({
             variant="primary"
             disabled={uploading}
             onClick={() => fileInput.current?.click()}
-            className="flex items-center gap-2 rounded-xl"
+            className="flex items-center gap-2 rounded-2xl"
           >
             <Upload className="size-4" />
             Enviar arquivo
@@ -217,21 +276,27 @@ export function ConhecimentoClient({
 
         <div className="flex flex-col gap-3">
           {documents.length === 0 && (
-            <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 py-12">
-              <div className="rounded-full bg-slate-50 dark:bg-slate-900 p-4 mb-4">
+            <div className="flex flex-col items-center justify-center rounded-[2rem] border border-dashed border-slate-200 bg-white/70 py-12 shadow-sm dark:border-slate-800 dark:bg-slate-950/60">
+              <div className="mb-4 rounded-full bg-emerald-50 p-4 dark:bg-emerald-950/30">
                 <BookOpen className="size-8 text-slate-300" />
               </div>
-              <p className="text-slate-500 dark:text-slate-400 dark:text-slate-500 font-medium">Nenhum documento enviado.</p>
+              <p className="font-medium text-slate-500 dark:text-slate-400">
+                Nenhum documento enviado.
+              </p>
             </div>
           )}
           
           {documents.map((doc) => (
             <div 
               key={doc.id} 
-              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-[1.5rem] bg-white dark:bg-slate-950 p-5 shadow-sm ring-1 transition-all hover:shadow-md ${doc.active ? 'ring-slate-900/5 dark:ring-slate-100/10' : 'ring-slate-200 dark:ring-slate-800 bg-slate-50 dark:bg-slate-900/50'}`}
+              className={`flex flex-col justify-between gap-4 rounded-[1.75rem] border p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg sm:flex-row sm:items-center ${
+                doc.active
+                  ? "border-white/70 bg-white/90 ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/90 dark:ring-slate-100/10"
+                  : "border-slate-200/80 bg-slate-50/90 ring-1 ring-slate-200/60 dark:border-slate-800 dark:bg-slate-900/70 dark:ring-slate-800"
+              }`}
             >
               <div className="flex items-center gap-4">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-900 text-slate-400 dark:text-slate-500">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-slate-50 text-slate-400 ring-1 ring-inset ring-slate-200/70 dark:bg-slate-900 dark:text-slate-500 dark:ring-slate-800">
                   <FileText className="size-5" />
                 </div>
                 <div>
@@ -250,10 +315,10 @@ export function ConhecimentoClient({
                   onChange={() => toggleDocument(doc)}
                   label={doc.active ? "Ativo" : "Inativo"}
                 />
-                <div className="h-6 w-px bg-slate-200 hidden sm:block"></div>
+                <div className="hidden h-6 w-px bg-slate-200 sm:block dark:bg-slate-800"></div>
                 <Button
                   variant="danger"
-                  className="rounded-xl px-3"
+                  className="rounded-2xl px-3"
                   onClick={() => setDeleting({ kind: "document", id: doc.id, label: doc.filename })}
                 >
                   <Trash2 className="size-4" />

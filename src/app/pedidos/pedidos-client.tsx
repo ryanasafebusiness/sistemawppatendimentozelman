@@ -55,16 +55,55 @@ export function PedidosClient({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {erroInicial && (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 shadow-sm dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
           {erroInicial}
         </div>
       )}
 
+      <section className="rounded-[2rem] border border-white/60 bg-white/80 p-5 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10 sm:p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-3">
+            <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-amber-700 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:ring-amber-900/60">
+              Conferência operacional
+            </div>
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+                Pedidos
+              </h1>
+              <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
+                Visual limpo para revisar comprovantes, checar valores e agir rápido sobre cada pedido.
+              </p>
+            </div>
+          </div>
+
+          {pedidos.length > 0 && (
+            <div className="grid min-w-fit gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-inset ring-slate-200/70 dark:bg-slate-900/70 dark:ring-slate-800">
+                <div className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                  Pedidos
+                </div>
+                <div className="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-100">
+                  {pedidos.length}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-emerald-50 px-4 py-3 ring-1 ring-inset ring-emerald-200/70 dark:bg-emerald-950/30 dark:ring-emerald-900/60">
+                <div className="text-xs font-medium uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
+                  Total
+                </div>
+                <div className="mt-1 text-xl font-semibold text-emerald-900 dark:text-emerald-100">
+                  {formatBRL(total)}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
       {pedidos.length === 0 && !erroInicial && (
-        <div className="flex flex-col items-center justify-center rounded-[1.5rem] border border-dashed border-slate-200 dark:border-slate-800 py-16 text-center">
-          <div className="rounded-2xl bg-slate-50 dark:bg-slate-900 p-4 mb-4">
+        <div className="flex flex-col items-center justify-center rounded-[2rem] border border-dashed border-slate-200 bg-white/70 py-16 text-center shadow-sm dark:border-slate-800 dark:bg-slate-950/60">
+          <div className="mb-4 rounded-2xl bg-amber-50 p-4 dark:bg-amber-950/30">
             <Package className="size-8 text-slate-400 dark:text-slate-500" />
           </div>
           <p className="font-medium text-slate-500 dark:text-slate-400 text-balance">
@@ -74,7 +113,7 @@ export function PedidosClient({
       )}
 
       {pedidos.length > 0 && (
-        <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-[1.5rem] bg-white dark:bg-slate-950 px-5 py-4 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-[1.75rem] border border-white/70 bg-white/90 px-5 py-4 shadow-sm ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/90 dark:ring-slate-100/10">
           <div className="text-sm text-slate-500 dark:text-slate-400">
             {pedidos.length} {pedidos.length === 1 ? "pedido" : "pedidos"}
             {semValor > 0 && (
@@ -93,13 +132,13 @@ export function PedidosClient({
       {pedidos.map((p) => (
         <div
           key={p.id}
-          className="group flex flex-wrap items-start gap-4 rounded-[1.5rem] bg-white dark:bg-slate-950 p-5 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10 transition-colors hover:bg-slate-50 dark:hover:bg-slate-900/50"
+          className="group flex flex-wrap items-start gap-4 rounded-[1.75rem] border border-white/70 bg-white/90 p-5 shadow-sm ring-1 ring-slate-900/5 transition-all hover:-translate-y-0.5 hover:bg-slate-50 hover:shadow-lg dark:border-slate-800/70 dark:bg-slate-950/90 dark:ring-slate-100/10 dark:hover:bg-slate-900/50"
         >
           {p.receipt_image_url ? (
             <button
               type="button"
               onClick={() => setAmpliada(p.receipt_image_url!)}
-              className="relative size-20 shrink-0 overflow-hidden rounded-[1rem] ring-1 ring-inset ring-black/10 dark:ring-white/10 transition-transform group-hover:scale-[1.02]"
+              className="relative size-20 shrink-0 overflow-hidden rounded-[1.25rem] ring-1 ring-inset ring-black/10 transition-transform group-hover:scale-[1.02] dark:ring-white/10"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -112,7 +151,7 @@ export function PedidosClient({
               </div>
             </button>
           ) : (
-            <div className="flex size-20 shrink-0 items-center justify-center rounded-[1rem] bg-slate-100 dark:bg-slate-800 text-slate-400 ring-1 ring-inset ring-black/5 dark:ring-white/5">
+            <div className="flex size-20 shrink-0 items-center justify-center rounded-[1.25rem] bg-amber-50 text-amber-500 ring-1 ring-inset ring-amber-200/60 dark:bg-amber-950/30 dark:text-amber-300 dark:ring-amber-900/50">
               <Receipt className="size-6" />
             </div>
           )}
@@ -164,12 +203,12 @@ export function PedidosClient({
           </div>
 
           <div className="flex shrink-0 gap-2">
-            <Button className="rounded-xl px-3" onClick={() => setEditando(p)} aria-label="Editar">
+            <Button className="rounded-2xl px-3" onClick={() => setEditando(p)} aria-label="Editar">
               <Edit2 className="size-4" />
             </Button>
             <Button
               variant="danger"
-              className="rounded-xl px-3"
+              className="rounded-2xl px-3"
               onClick={() => setExcluindo(p)}
               aria-label="Excluir"
             >
@@ -201,12 +240,12 @@ export function PedidosClient({
 
       {ampliada && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-6 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-6 backdrop-blur-md"
           onClick={() => setAmpliada(null)}
         >
           <button
             type="button"
-            className="absolute right-6 top-6 rounded-full bg-white/10 p-2 text-white hover:bg-white/20 transition-colors"
+            className="absolute right-6 top-6 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
             onClick={() => setAmpliada(null)}
           >
             <X className="size-6" />
@@ -320,7 +359,7 @@ function PedidoForm({
         </Field>
 
         {error && (
-          <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
             {error}
           </div>
         )}

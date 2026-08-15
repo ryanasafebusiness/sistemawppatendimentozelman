@@ -22,72 +22,79 @@ export function Sidebar({ userEmail }: { userEmail: string | null }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <aside className="shrink-0 flex flex-col bg-white dark:bg-slate-950 border-b border-neutral-200/60 dark:border-slate-800 md:w-64 md:h-[100dvh] md:border-r md:border-b-0 md:justify-between">
-      {/* Mobile Header / Desktop Logo Area */}
-      <div className="flex items-center justify-between p-4 md:px-8 md:pt-8 md:pb-6">
-        <Link href="/" className="flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-          <span className="flex size-8 items-center justify-center rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-sm">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2L2 22h20L12 2z"/></svg>
-          </span>
-          <span className="hidden md:inline">Zelman System</span>
-          <span className="md:hidden">Zelman</span>
-        </Link>
-        <button
-          type="button"
-          onClick={() => setIsOpen(!isOpen)}
-          className="md:hidden rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-900"
-        >
-          {isOpen ? <X className="size-6" /> : <Menu className="size-6" />}
-        </button>
+    <aside className="flex shrink-0 flex-col border-b border-slate-200/70 bg-slate-950 text-slate-100 md:h-[100dvh] md:w-80 md:border-b-0 md:border-r md:border-slate-800">
+      <div className="border-b border-white/10 px-4 py-5 md:px-6">
+        <div className="flex items-start justify-between gap-4">
+          <Link
+            href="/"
+            className="group flex items-center gap-3 text-left"
+          >
+            <span className="relative flex size-11 items-center justify-center overflow-hidden rounded-2xl bg-emerald-400 text-slate-950">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 2L2 22h20L12 2z" />
+              </svg>
+            </span>
+            <span>
+              <span className="block text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-emerald-300/80">
+                Zelman System
+              </span>
+              <span className="mt-1 block text-lg font-semibold tracking-tight text-white">
+                Atendimento
+              </span>
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setIsOpen(!isOpen)}
+            className="md:hidden inline-flex size-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-slate-200 transition-colors hover:bg-white/10"
+            aria-label={isOpen ? "Fechar menu" : "Abrir menu"}
+          >
+            {isOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
+        </div>
       </div>
-      
-      {/* Navigation Links */}
-      <div className={`${isOpen ? "block" : "hidden"} md:block flex-1 overflow-y-auto`}>
-        <div className="px-4 pb-2 md:px-6">
-          <p className="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Menu Principal
-          </p>
-          <nav className="flex flex-col gap-1.5">
-            {NAV.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-              const icon = iconMap[item.href];
-              
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center rounded-2xl px-4 py-3 text-sm font-medium transition-all duration-200 ${
-                    active
-                      ? "bg-slate-100/80 dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm ring-1 ring-slate-200/50 dark:ring-slate-800"
-                      : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-slate-200"
-                  }`}
-                  onClick={() => setIsOpen(false)}
-                >
+
+      <div className={`${isOpen ? "block" : "hidden"} md:block flex-1 overflow-y-auto px-4 py-4 md:px-5`}>
+        <nav className="flex flex-col gap-1">
+          {NAV.map((item) => {
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const icon = iconMap[item.href];
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`group flex items-center rounded-2xl px-4 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
+                  active
+                    ? "bg-white text-slate-950 ring-1 ring-white/70"
+                    : "text-slate-300 hover:bg-white/5 hover:text-white"
+                }`}
+                onClick={() => setIsOpen(false)}
+              >
+                <span className={`transition-transform ${active ? "text-emerald-500" : "text-slate-400 group-hover:text-slate-200"}`}>
                   {icon}
-                  {item.label}
-                  {item.href === "/atendimento" && <ContadorEscalacoes />}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
+                </span>
+                <span className="flex-1">{item.label}</span>
+                {item.href === "/atendimento" && <ContadorEscalacoes />}
+              </Link>
+            );
+          })}
+        </nav>
       </div>
-      
-      {/* Bottom Area (Theme, User, Logout) */}
-      <div className={`${isOpen ? "block" : "hidden"} md:block p-4 md:p-6 md:pt-0`}>
-        <div className="border-t border-slate-100 dark:border-slate-800/60 pt-4 md:pt-6 pb-4">
+
+      <div className={`${isOpen ? "block" : "hidden"} md:block px-4 pb-4 md:px-5 md:pb-5`}>
+        <div className="space-y-2">
           <ThemeToggle />
-        </div>
-        <div>
           {userEmail && (
-            <p className="truncate px-4 pb-2 text-xs text-slate-400 dark:text-slate-500" title={userEmail}>
+            <p className="truncate text-xs text-slate-400" title={userEmail}>
               {userEmail}
             </p>
           )}
           <form action={logoutAction}>
             <button
               type="submit"
-              className="flex w-full items-center rounded-2xl px-4 py-3 text-sm font-medium text-slate-500 dark:text-slate-400 transition-colors hover:bg-slate-50 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-slate-200"
+              className="flex w-full items-center rounded-2xl px-4 py-3 text-sm font-medium text-slate-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
             >
               <LogOut className="mr-3 size-5" />
               Sair

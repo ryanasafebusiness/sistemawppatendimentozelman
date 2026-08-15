@@ -43,7 +43,7 @@ export function DocumentUpload({ onCancel, onUploaded }: Props) {
     <Modal title="Upload de documento" onClose={onCancel}>
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <label className="mb-1 block text-sm font-medium text-neutral-700">
+          <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
             Arquivo
           </label>
           <input
@@ -55,25 +55,25 @@ export function DocumentUpload({ onCancel, onUploaded }: Props) {
               setFile(e.target.files?.[0] ?? null);
               setError(null);
             }}
-            className="w-full text-sm file:mr-3 file:rounded-md file:border file:border-neutral-300 file:bg-white dark:bg-slate-950 file:px-3 file:py-1.5 file:text-sm file:text-neutral-700 hover:file:bg-neutral-50"
+            className="w-full text-sm file:mr-3 file:rounded-2xl file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:text-slate-700 hover:file:bg-slate-50 dark:bg-slate-950 dark:file:border-slate-700 dark:file:bg-slate-900 dark:file:text-slate-200 dark:hover:file:bg-slate-800"
           />
-          <p className="mt-1 text-xs text-neutral-500">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Formatos aceitos: <code>.txt</code>, <code>.md</code> (máx. 5 MB).
             O conteúdo é salvo como texto puro.
           </p>
         </div>
 
         {file && (
-          <div className="rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-700">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200">
             <strong>{file.name}</strong>{" "}
-            <span className="text-neutral-500">
+            <span className="text-slate-500 dark:text-slate-400">
               ({(file.size / 1024).toFixed(1)} KB)
             </span>
           </div>
         )}
 
         {error && (
-          <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
             {error}
           </div>
         )}
@@ -82,13 +82,14 @@ export function DocumentUpload({ onCancel, onUploaded }: Props) {
           <Button onClick={onCancel} disabled={pending}>
             Cancelar
           </Button>
-          <button
+          <Button
             type="submit"
+            variant="primary"
             disabled={pending || !file}
-            className="rounded-md border border-neutral-900 bg-neutral-900 px-3 py-1.5 text-sm text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-2xl"
           >
             {pending ? "Enviando..." : "Enviar"}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

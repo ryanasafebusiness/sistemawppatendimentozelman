@@ -228,109 +228,111 @@ export function ConversationsTable({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-            Atendimento
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 dark:text-slate-500">Conversas do WhatsApp.</p>
-        </div>
-
-        <div
-          className="flex items-center gap-3 rounded-2xl bg-white dark:bg-slate-950 p-2 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10"
-          aria-busy={isValidating}
-        >
-          <div className="relative">
-            <label htmlFor="atendente" className="sr-only">
-              Seu nome
-            </label>
-            <UserCheck className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
-            <input
-              id="atendente"
-              value={atendente}
-              onChange={(e) => onAtendenteChange(e.target.value)}
-              placeholder="Seu nome"
-              aria-label="Seu nome"
-              className="w-40 rounded-xl bg-slate-50 dark:bg-slate-900/50 py-2 pr-3 pl-9 text-sm text-slate-900 dark:text-slate-100 outline-none transition-colors focus:bg-slate-100 dark:focus:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              const novo = !grupos;
-              setGrupos(novo);
-              // mutate triggered automatically due to dependency change
-            }}
-            aria-pressed={grupos}
-            title={grupos ? "Ocultar grupos" : "Mostrar grupos"}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors ${
-              grupos
-                ? "bg-slate-900 text-white hover:bg-slate-800"
-                : "bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800"
-            }`}
-          >
-            <Users className="size-4" />
-            Grupos
-          </button>
-          <button
-            type="button"
-            onClick={() => refresh()}
-            disabled={isValidating}
-            className="flex items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-900 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 transition-colors hover:bg-slate-100 dark:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <RotateCcw className="size-4" />
-            {isValidating ? "Atualizando..." : "Atualizar"}
-          </button>
-        </div>
-      </div>
+      <header className="mb-4">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+          Atendimento
+        </h1>
+        <p className="max-w-2xl text-sm text-slate-500 dark:text-slate-400 text-pretty">
+          Conversas do WhatsApp em uma lista única.
+        </p>
+      </header>
 
       {error && (
-        <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 shadow-sm">
+        <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 shadow-sm dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
           {error}
         </div>
       )}
       {aviso && (
-        <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-sm">
+        <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-sm dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
           {aviso}
         </div>
       )}
 
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[320px_1fr] lg:gap-4">
         <aside
-          className={`${selecionadaEfetiva ? "hidden lg:block" : "block"} flex-1 min-h-0 overflow-y-auto rounded-[1.5rem] bg-white dark:bg-slate-950 p-2 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10`}
+          className={`${selecionadaEfetiva ? "hidden lg:flex" : "flex"} min-h-0 flex-1 flex-col`}
           aria-busy={isValidating}
         >
-          {conversas.length === 0 && !aviso && (
-            <div className="flex flex-col items-center justify-center py-16">
-              <div className="mb-4 rounded-full bg-slate-50 dark:bg-slate-900 p-4">
-                <MessageSquare className="size-8 text-slate-300" />
+          <div className="min-h-0 flex-1 overflow-y-auto rounded-[1.5rem] bg-white dark:bg-slate-950 p-2 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
+            {conversas.length === 0 && !aviso && (
+              <div className="flex flex-col items-center justify-center py-16">
+                <div className="mb-4 rounded-full bg-slate-50 dark:bg-slate-900 p-4">
+                  <MessageSquare className="size-8 text-slate-300" />
+                </div>
+                <p className="font-medium text-slate-500 dark:text-slate-400 dark:text-slate-500">
+                  Nenhuma conversa ainda.
+                </p>
               </div>
-              <p className="font-medium text-slate-500 dark:text-slate-400 dark:text-slate-500">Nenhuma conversa ainda.</p>
+            )}
+
+            {conversas.map((c) => (
+              <ConversaItem
+                key={c.chatid}
+                conversa={c}
+                ativa={c.chatid === selecionada}
+                foto={fotos[c.chatid]}
+                onSelect={setSelecionada}
+              />
+            ))}
+
+            {temMais && (
+              <button
+                type="button"
+                onClick={() => {
+                  const novo = limite + PAGINA;
+                  setLimite(novo);
+                }}
+                className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
+              >
+                <ChevronDown className="size-3.5" /> Carregar mais conversas
+              </button>
+            )}
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2" aria-busy={isValidating}>
+            <div className="relative">
+              <label htmlFor="atendente" className="sr-only">
+                Seu nome
+              </label>
+              <UserCheck className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+              <input
+                id="atendente"
+                value={atendente}
+                onChange={(e) => onAtendenteChange(e.target.value)}
+                placeholder="Seu nome"
+                aria-label="Seu nome"
+                className="h-10 w-40 rounded-2xl border-0 bg-transparent px-3 pl-9 text-sm text-slate-900 outline-none ring-0 placeholder:text-slate-400 focus:ring-0 dark:text-slate-100 dark:placeholder:text-slate-500"
+              />
             </div>
-          )}
 
-          {conversas.map((c) => (
-            <ConversaItem
-              key={c.chatid}
-              conversa={c}
-              ativa={c.chatid === selecionada}
-              foto={fotos[c.chatid]}
-              onSelect={setSelecionada}
-            />
-          ))}
-
-          {temMais && (
             <button
               type="button"
               onClick={() => {
-                const novo = limite + PAGINA;
-                setLimite(novo);
+                const novo = !grupos;
+                setGrupos(novo);
               }}
-              className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
+              aria-pressed={grupos}
+              title={grupos ? "Ocultar grupos" : "Mostrar grupos"}
+              className={`inline-flex h-10 items-center gap-2 rounded-2xl px-4 text-sm font-medium transition-colors ${
+                grupos
+                  ? "bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
+                  : "text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-900"
+              }`}
             >
-              <ChevronDown className="size-3.5" /> Carregar mais conversas
+              <Users className="size-4" />
+              Grupos
             </button>
-          )}
+
+            <button
+              type="button"
+              onClick={() => refresh()}
+              disabled={isValidating}
+              className="inline-flex h-10 items-center gap-2 rounded-2xl px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-900"
+            >
+              <RotateCcw className={`size-4 ${isValidating ? "animate-spin" : ""}`} />
+              {isValidating ? "Atualizando..." : "Atualizar"}
+            </button>
+          </div>
         </aside>
 
         {atualComFoto ? (

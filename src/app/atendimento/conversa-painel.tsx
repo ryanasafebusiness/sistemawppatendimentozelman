@@ -226,8 +226,11 @@ export const ConversaPainel = React.memo(function ConversaPainel({
 
   useEffect(() => {
     // Não arrasta o usuário para baixo quando ele subiu para ler o histórico.
+    // `precisaAtendente` entra nas deps porque o marcador de escalação é
+    // renderizado no fim do fluxo: sem isso ele apareceria fora da área
+    // visível quando a escalação chega com a conversa já aberta.
     if (rolarAoFim.current) fim.current?.scrollIntoView({ block: "end" });
-  }, [mensagens]);
+  }, [mensagens, conversa.precisaAtendente]);
 
   // Resolve toda a mídia nova numa chamada só. Uma action por imagem seria
   // serializada pelo Next e ficaria lenta na proporção do número de imagens.
@@ -310,27 +313,31 @@ export const ConversaPainel = React.memo(function ConversaPainel({
   let diaAnterior: string | null = null;
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col rounded-[1.5rem] bg-white dark:bg-slate-950 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/60 p-4">
+    <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white/60 ring-1 ring-slate-900/5 dark:border-slate-800 dark:bg-slate-950/60 dark:ring-slate-100/10">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100/80 bg-white/65 px-4 py-3 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/50 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="lg:hidden rounded-lg p-2 -ml-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-900"
+            className="lg:hidden -ml-1 inline-flex size-10 items-center justify-center rounded-2xl border border-slate-200/80 bg-white/90 text-slate-500 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950/80 dark:text-slate-400 dark:hover:bg-slate-900"
             aria-label="Voltar"
           >
             <ArrowLeft className="size-5" />
           </button>
-          <Avatar nome={conversa.nome} url={conversa.avatar} />
+          <Avatar nome={conversa.nome} url={conversa.avatar} className="size-11" />
           <div className="min-w-0">
-            <div className="truncate font-semibold text-slate-900 dark:text-slate-100">{conversa.nome}</div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500">{conversa.telefone}</div>
+            <div className="truncate text-[15px] font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+              {conversa.nome}
+            </div>
+            <div className="truncate text-xs text-slate-500 dark:text-slate-400">
+              {conversa.telefone}
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
-            className="rounded-xl"
+            className="h-10 rounded-2xl px-3.5"
             disabled={mudandoEstado}
             onClick={() =>
               startEstado(async () => {
@@ -348,18 +355,18 @@ export const ConversaPainel = React.memo(function ConversaPainel({
           >
             {conversa.paused ? (
               <>
-                <Play className="mr-2 size-4" /> Retomar bot
+                <Play className="mr-2 size-4" /> Retomar
               </>
             ) : (
               <>
-                <Pause className="mr-2 size-4" /> Pausar bot
+                <Pause className="mr-2 size-4" /> Pausar
               </>
             )}
           </Button>
 
           <Button
             variant="primary"
-            className="rounded-xl"
+            className="h-10 rounded-2xl px-3.5"
             disabled={mudandoEstado || (!conversa.assumedBy && !atendente.trim())}
             title={
               !conversa.assumedBy && !atendente.trim()
@@ -396,7 +403,7 @@ export const ConversaPainel = React.memo(function ConversaPainel({
           {conversa.precisaAtendente && (
             <Button
               variant="primary"
-              className="rounded-xl bg-red-600 text-white hover:bg-red-700"
+              className="h-10 rounded-2xl bg-rose-600 px-3.5 text-white hover:bg-rose-700"
               disabled={mudandoEstado}
               onClick={() =>
                 startEstado(async () => {
@@ -418,16 +425,17 @@ export const ConversaPainel = React.memo(function ConversaPainel({
         </div>
       </header>
 
+      {/* Vermelho forte de propósito: antes era cinza, indistinguível da faixa
+          do bot logo abaixo — as duas se liam como uma nota de rodapé só. */}
       {conversa.precisaAtendente && (
-        <div className="flex items-center gap-2 border-b border-red-100 bg-red-50 px-4 py-2 text-xs font-medium text-red-800">
+        <div className="flex items-center gap-2 bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white">
           <AlertTriangle className="size-4 shrink-0" />
-          A Layla pediu pra um atendente assumir essa conversa. Clique em &ldquo;Resolvido&rdquo;
-          depois de cuidar disso.
+          Esta conversa está esperando um atendente humano
         </div>
       )}
 
       {!conversa.paused && (
-        <div className="flex items-center gap-2 border-b border-amber-100 bg-amber-50 px-4 py-2 text-xs text-amber-800">
+        <div className="flex items-center gap-2 border-b border-slate-200/70 bg-slate-50 px-4 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-300">
           <Bot className="size-4 shrink-0" />
           O bot está respondendo esta conversa. Ao enviar daqui, ele é pausado
           automaticamente.
@@ -534,6 +542,47 @@ export const ConversaPainel = React.memo(function ConversaPainel({
             </div>
           );
         })}
+        {/* Marcador no PRÓPRIO fluxo da conversa, depois da última mensagem.
+            A faixa no topo some de vista assim que o histórico é longo; aqui
+            fica onde o olho já está — e é para onde o scroll automático leva. */}
+        {conversa.precisaAtendente && (
+          <div className="py-3">
+            <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-2xl border-2 border-rose-400 bg-rose-50 p-4 text-center shadow-sm dark:border-rose-700 dark:bg-rose-950/60">
+              <span className="flex size-10 items-center justify-center rounded-full bg-rose-600 text-white">
+                <AlertTriangle className="size-5" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-rose-900 dark:text-rose-100">
+                  A Layla pediu um atendente humano
+                </p>
+                <p className="mt-1 text-xs text-rose-800/80 dark:text-rose-200/80">
+                  O bot foi pausado e o cliente já foi avisado que alguém vem falar com
+                  ele. Responda aqui embaixo.
+                </p>
+              </div>
+              <Button
+                variant="primary"
+                className="h-9 rounded-xl bg-rose-600 px-4 text-white hover:bg-rose-700"
+                disabled={mudandoEstado}
+                onClick={() =>
+                  startEstado(async () => {
+                    const r = await resolverAtendenteAction(conversa.chatid);
+                    if (!r.ok) return toast.error(r.error);
+                    onEstadoMudou(
+                      conversa.chatid,
+                      r.estado.paused,
+                      r.estado.assumedBy,
+                      r.estado.precisaAtendente,
+                    );
+                    toast.success("Marcado como resolvido.");
+                  })
+                }
+              >
+                <Check className="mr-2 size-4" /> Marcar como resolvido
+              </Button>
+            </div>
+          </div>
+        )}
         <div ref={fim} />
       </div>
 

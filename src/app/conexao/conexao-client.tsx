@@ -94,7 +94,7 @@ export function ConexaoClient({
         setError(r.error);
         return toast.error(r.error);
       }
-        setError(null);
+      setError(null);
       setPrevia(r.previa);
     });
   }
@@ -163,12 +163,12 @@ export function ConexaoClient({
   return (
     <div className="space-y-6">
       {error && (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 shadow-sm dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
           {error}
         </div>
       )}
 
-      <div className="rounded-[1.5rem] bg-white dark:bg-slate-950 p-6 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
+      <div className="rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-4">
             {estado?.ativa?.profilePicUrl ? (
@@ -178,7 +178,7 @@ export function ConexaoClient({
                 className="size-12"
               />
             ) : (
-              <div className="flex size-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+              <div className="flex size-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-200/70 dark:bg-emerald-950/30 dark:text-emerald-300 dark:ring-emerald-900/60">
                 <Smartphone className="size-6" />
               </div>
             )}
@@ -230,18 +230,18 @@ export function ConexaoClient({
 
           <div className="flex flex-wrap gap-2">
             {estado?.ativa && (
-              <Button onClick={desconectarDoPainel} disabled={pending} className="rounded-xl">
+              <Button onClick={desconectarDoPainel} disabled={pending} className="rounded-2xl">
                 <RotateCcw className="mr-2 size-4" /> Soltar instância
               </Button>
             )}
-            <Button onClick={recarregar} disabled={pending} className="rounded-xl">
+            <Button onClick={recarregar} disabled={pending} className="rounded-2xl">
               <RefreshCw className="mr-2 size-4" /> Atualizar
             </Button>
             {estado?.ativa && !estado.automacaoLigada && (
               <Button
                 variant="primary"
                 disabled={pending}
-                className="rounded-xl"
+                className="rounded-2xl"
                 onClick={() =>
                   startTransition(async () =>
                     aplicar(await ativarAutomacaoAction(), "Layla ligada nesta instância."),
@@ -255,7 +255,7 @@ export function ConexaoClient({
               <Button
                 variant="primary"
                 disabled={pending}
-                className="rounded-xl"
+                className="rounded-2xl"
                 onClick={() => startTransition(async () => aplicar(await conectarAction()))}
               >
                 <QrCode className="mr-2 size-4" /> Gerar QR code
@@ -265,7 +265,7 @@ export function ConexaoClient({
               <Button
                 variant="danger"
                 disabled={pending}
-                className="rounded-xl"
+                className="rounded-2xl"
                 onClick={() =>
                   startTransition(async () =>
                     aplicar(await desconectarAction(), "Instância desconectada."),
@@ -279,7 +279,7 @@ export function ConexaoClient({
         </div>
 
         {!conectada && (estado?.qrcode || estado?.paircode) && (
-          <div className="mt-6 flex flex-col items-center gap-3 border-t border-slate-100 dark:border-slate-800/60 pt-6">
+          <div className="mt-6 flex flex-col items-center gap-3 border-t border-slate-100 pt-6 dark:border-slate-800/60">
             {estado.qrcode && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -289,7 +289,7 @@ export function ConexaoClient({
                     : `data:image/png;base64,${estado.qrcode}`
                 }
                 alt="QR code para conectar o WhatsApp"
-                className="size-64 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-2"
+                className="size-64 rounded-[1.5rem] border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-950"
               />
             )}
             {estado.paircode && (
@@ -308,14 +308,19 @@ export function ConexaoClient({
         )}
       </div>
 
-      <section className="rounded-[1.5rem] bg-white p-6 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-950 dark:ring-slate-100/10">
-        <h2 className="mb-1 font-medium text-slate-900 dark:text-slate-100">
-          Servidor UazAPI
-        </h2>
-        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
-          Onde suas instâncias estão hospedadas. Troque aqui para apontar o painel
-          para outro provedor — as instâncias listadas abaixo vêm deste servidor.
-        </p>
+      <section className="rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-sky-700 ring-1 ring-inset ring-sky-200 dark:bg-sky-950/30 dark:text-sky-300 dark:ring-sky-900/60">
+            Infraestrutura
+          </div>
+          <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+            Servidor UazAPI
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Onde suas instâncias estão hospedadas. Troque aqui para apontar o painel
+            para outro provedor — as instâncias listadas abaixo vêm deste servidor.
+          </p>
+        </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="URL do servidor">
@@ -345,7 +350,7 @@ export function ConexaoClient({
         </p>
 
         {servidorMudou && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-900 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900/60">
+          <div className="mt-3 flex items-start gap-2 rounded-2xl bg-amber-50 p-3 text-xs text-amber-900 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900/60">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             <span>
               Trocar de servidor solta a instância conectada — o token dela só vale no
@@ -366,7 +371,7 @@ export function ConexaoClient({
           <Button
             variant="primary"
             disabled={pending || !servidor.trim()}
-            className="rounded-xl"
+            className="rounded-2xl"
             onClick={salvarServidor}
           >
             Salvar servidor
@@ -375,14 +380,19 @@ export function ConexaoClient({
       </section>
 
       {estado?.podeListar && (
-        <section className="rounded-[1.5rem] bg-white p-6 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-950 dark:ring-slate-100/10">
-          <h2 className="mb-1 font-medium text-slate-900 dark:text-slate-100">
-            Escolher instância
-          </h2>
-          <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
-            Instâncias da sua conta na UazAPI. O painel opera uma por vez — ao escolher,
-            a Layla é ligada nela e <strong>desligada em todas as outras</strong>.
-          </p>
+        <section className="rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:ring-emerald-900/60">
+              Operação atual
+            </div>
+            <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+              Escolher instância
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Instâncias da sua conta na UazAPI. O painel opera uma por vez — ao escolher,
+              a Layla é ligada nela e <strong>desligada em todas as outras</strong>.
+            </p>
+          </div>
 
           <ul className="space-y-2">
             {estado.instancias.map((i) => {
@@ -390,7 +400,7 @@ export function ConexaoClient({
               return (
                 <li
                   key={i.id}
-                  className={`flex flex-wrap items-center gap-3 rounded-2xl p-3 ring-1 ring-inset ${
+                  className={`flex flex-wrap items-center gap-3 rounded-[1.25rem] p-3 ring-1 ring-inset ${
                     ativa
                       ? "bg-emerald-50 ring-emerald-200 dark:bg-emerald-950/40 dark:ring-emerald-900/60"
                       : "bg-slate-50 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"
@@ -429,7 +439,7 @@ export function ConexaoClient({
                     <Button
                       variant="primary"
                       disabled={pending}
-                      className="shrink-0 rounded-xl"
+                      className="shrink-0 rounded-2xl"
                       onClick={() => selecionar(i.id, i.name)}
                     >
                       Usar esta
@@ -442,15 +452,20 @@ export function ConexaoClient({
         </section>
       )}
 
-      <section className="rounded-[1.5rem] bg-white p-6 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-950 dark:ring-slate-100/10">
-        <h2 className="mb-1 font-medium text-slate-900 dark:text-slate-100">
-          {estado?.podeListar ? "Ou informe um token manualmente" : "Conectar por token"}
-        </h2>
-        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
-          {estado?.podeListar
-            ? "Para uma instância que não esteja na lista acima. O painel confere de qual WhatsApp o token é antes de trocar."
-            : "Sem UAZAPI_ADMIN_TOKEN configurado não dá para listar as instâncias da conta, então a escolha é colando o token. O painel confere de qual WhatsApp ele é antes de trocar."}
-        </p>
+      <section className="rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-violet-700 ring-1 ring-inset ring-violet-200 dark:bg-violet-950/30 dark:text-violet-300 dark:ring-violet-900/60">
+            Conexão direta
+          </div>
+          <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+            {estado?.podeListar ? "Ou informe um token manualmente" : "Conectar por token"}
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {estado?.podeListar
+              ? "Para uma instância que não esteja na lista acima. O painel confere de qual WhatsApp o token é antes de trocar."
+              : "Sem UAZAPI_ADMIN_TOKEN configurado não dá para listar as instâncias da conta, então a escolha é colando o token. O painel confere de qual WhatsApp ele é antes de trocar."}
+          </p>
+        </div>
 
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-64 flex-1">
@@ -471,14 +486,14 @@ export function ConexaoClient({
             variant="primary"
             onClick={validar}
             disabled={pending || !token.trim()}
-            className="rounded-xl"
+            className="rounded-2xl"
           >
             {pending && !previa ? "Verificando..." : "Verificar"}
           </Button>
         </div>
 
         {previa && (
-          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm dark:border-amber-900/60 dark:bg-amber-950/30">
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
               <div className="min-w-0 flex-1">
@@ -501,12 +516,12 @@ export function ConexaoClient({
                     variant="primary"
                     onClick={confirmar}
                     disabled={pending}
-                    className="rounded-xl"
+                    className="rounded-2xl"
                   >
                     <Check className="mr-2 size-4" />
                     {pending ? "Trocando..." : "Confirmar troca"}
                   </Button>
-                  <Button onClick={() => setPrevia(null)} disabled={pending} className="rounded-xl">
+                  <Button onClick={() => setPrevia(null)} disabled={pending} className="rounded-2xl">
                     Cancelar
                   </Button>
                 </div>

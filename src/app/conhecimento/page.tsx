@@ -18,12 +18,6 @@ export default async function ConhecimentoPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="text-2xl font-semibold tracking-tight">Conhecimento</h1>
-      <p className="mt-1 mb-6 text-sm text-neutral-600">
-        Regras de negócio e documentos que formam a base de conhecimento da Zelman System.
-        Toda alteração reindexa a busca semântica.
-      </p>
-
       <ConhecimentoClient
         initialRules={rules}
         initialDocuments={documents}

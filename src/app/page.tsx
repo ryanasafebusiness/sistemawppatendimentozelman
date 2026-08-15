@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight, CheckCircle2, MessageSquare, Package, Smartphone } from "lucide-react";
 
 import { NAV } from "@/lib/nav";
 import { supabase } from "@/lib/supabase";
@@ -37,50 +38,120 @@ async function checkTables(): Promise<Check[]> {
 export default async function Home() {
   const checks = await checkTables();
   const broken = checks.filter((c) => c.error);
+  const healthy = checks.length - broken.length;
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <h1 className="text-2xl font-semibold tracking-tight">Painel Zelman System</h1>
-      <p className="mt-1 text-sm text-neutral-600">
-        Gerenciamento da atendente de vendas do WhatsApp.
-      </p>
-
-      <div
-        className={`mt-6 rounded-lg border p-4 text-sm ${
-          broken.length === 0
-            ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-            : "border-red-200 bg-red-50 text-red-900"
-        }`}
-      >
-        <span className="font-medium">
-          {broken.length === 0
-            ? "Supabase conectado."
-            : `Supabase respondeu, mas ${broken.length} tabela(s) com problema:`}
-        </span>
-        <ul className="mt-2 space-y-1">
-          {checks.map((c) => (
-            <li key={c.table} className="flex flex-wrap gap-x-2">
-              <code className="font-mono text-xs">{c.table}</code>
-              <span className={c.error ? "text-red-800" : "text-emerald-800/80"}>
-                {c.error ?? `${c.count ?? 0} registro(s)`}
+    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+      <section className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="relative overflow-hidden rounded-[2rem] border border-white/40 bg-slate-950 px-6 py-7 text-white shadow-[0_26px_90px_rgba(15,23,42,0.18)] backdrop-blur-xl lg:px-8 lg:py-8 dark:border-white/10">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.24),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(245,158,11,0.14),transparent_28%)]" />
+          <div className="relative flex h-full flex-col justify-between gap-8">
+            <div className="space-y-4">
+              <span className="inline-flex items-center rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.28em] text-emerald-200">
+                Painel Zelman System
               </span>
-            </li>
-          ))}
-        </ul>
-      </div>
+              <div className="space-y-3">
+                <h1 className="max-w-[12ch] text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+                  Controle a operação sem perder o ritmo.
+                </h1>
+                <p className="max-w-2xl text-sm leading-6 text-slate-300 text-pretty sm:text-base">
+                  Atendimento, pedidos, produtos, conhecimento e conexão reunidos em uma
+                  única superfície. Menos troca de contexto, mais decisão.
+                </p>
+              </div>
+            </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {NAV.map((item) => (
+            <div className="grid gap-3 sm:grid-cols-3">
+              {[
+                { label: "Atendimento", value: "fila e resposta", icon: MessageSquare },
+                { label: "Produtos", value: "catálogo e estoque", icon: Package },
+                { label: "Conexão", value: "WhatsApp ativo", icon: Smartphone },
+              ].map(({ label, value, icon: Icon }) => (
+                <div key={label} className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <Icon className="size-4 text-emerald-300" />
+                  <div className="mt-3 text-sm font-semibold text-white">{label}</div>
+                  <div className="mt-1 text-xs leading-5 text-slate-300">{value}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-[2rem] border border-slate-200/80 bg-white/85 p-6 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-950/80">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">
+                Saúde do sistema
+              </div>
+              <div className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+                {healthy}/{checks.length} tabelas íntegras
+              </div>
+            </div>
+            <span
+              className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${
+                broken.length === 0
+                  ? "bg-emerald-50 text-emerald-700 ring-emerald-200/70"
+                  : "bg-rose-50 text-rose-700 ring-rose-200/70"
+              }`}
+            >
+              <CheckCircle2 className="size-3.5" />
+              {broken.length === 0 ? "Operando" : `${broken.length} alerta(s)`}
+            </span>
+          </div>
+
+          <div className="mt-6 space-y-3">
+            {checks.map((c) => (
+              <div
+                key={c.table}
+                className="flex items-start justify-between gap-4 rounded-2xl border border-slate-200/70 bg-white/80 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/50"
+              >
+                <div className="min-w-0">
+                  <div className="font-medium text-slate-900 dark:text-slate-100">{c.table}</div>
+                  <div className="mt-1 text-xs text-slate-500 dark:text-slate-400 text-pretty">
+                    {c.error ?? `${c.count ?? 0} registro(s) conferidos`}
+                  </div>
+                </div>
+                <span
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${
+                    c.error
+                      ? "bg-rose-50 text-rose-700 ring-rose-200/70"
+                      : "bg-emerald-50 text-emerald-700 ring-emerald-200/70"
+                  }`}
+                >
+                  {c.error ? "Erro" : "OK"}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {NAV.map((item, index) => (
           <Link
             key={item.href}
             href={item.href}
-            className="rounded-lg border border-neutral-200 bg-white dark:bg-slate-950 p-5 transition-shadow hover:shadow-sm"
+            className="group rounded-[1.75rem] border border-white/50 bg-white/80 p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_50px_rgba(15,23,42,0.12)] dark:border-slate-800 dark:bg-slate-950/80"
           >
-            <div className="font-medium">{item.label}</div>
-            <div className="mt-1 text-sm text-neutral-600">{item.hint}</div>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">
+                  {String(index + 1).padStart(2, "0")}
+                </div>
+                <div className="mt-2 text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+                  {item.label}
+                </div>
+              </div>
+              <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 p-2 text-emerald-600 transition-transform group-hover:translate-x-0.5 dark:text-emerald-300">
+                <ArrowRight className="size-4" />
+              </span>
+            </div>
+            <p className="mt-3 text-sm leading-6 text-slate-500 dark:text-slate-400 text-pretty">
+              {item.hint}
+            </p>
           </Link>
         ))}
-      </div>
+      </section>
     </div>
   );
 }

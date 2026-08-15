@@ -17,11 +17,6 @@ export default async function ProdutosPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="text-2xl font-semibold tracking-tight">Produtos</h1>
-      <p className="mt-1 mb-6 text-sm text-neutral-600">
-        Catálogo que a Zelman System usa para vender. Toda alteração reindexa a busca semântica.
-      </p>
-
       <ProductsClient initialProducts={products} initialError={error} />
     </div>
   );
