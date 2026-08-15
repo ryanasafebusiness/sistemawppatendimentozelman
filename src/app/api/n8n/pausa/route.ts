@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { encontrarConversa, setPaused } from "@/lib/data/conversations";
 import { autorizado } from "@/lib/n8n-auth";
+import { checarLimite } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,11 @@ export async function GET(request: NextRequest) {
   if (!sender) {
     return NextResponse.json({ error: "Informe ?sender=" }, { status: 400 });
   }
+
+  // Depois da autenticação e da validação: 401 e 400 são baratos e não devem
+  // consumir a cota de quem está só mandando request malformada.
+  const excedeu = checarLimite(request, "pausa", sender);
+  if (excedeu) return excedeu;
 
   try {
     const conversa = await encontrarConversa(sender);
@@ -44,6 +50,9 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
   }
+
+  const excedeu = checarLimite(request, "pausa", sender);
+  if (excedeu) return excedeu;
 
   try {
     // Reaproveita o `sender` já gravado (se achar por dígitos) para não criar

@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { encontrarConversa } from "@/lib/data/conversations";
-import { createOrder } from "@/lib/data/orders";
+import { createOrder, resolverProdutoPorNome } from "@/lib/data/orders";
 import { autorizado } from "@/lib/n8n-auth";
+import { checarLimite } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,9 @@ export const dynamic = "force-dynamic";
  * chegado numa mensagem (execução) anterior. Em vez disso, todo `sender`
  * grava sua última imagem recebida via `/api/n8n/comprovante` — aqui só
  * lemos o que já está salvo pra esse sender.
+ *
+ * A rota é idempotente: chamar duas vezes com o mesmo `shopeeOrderId` devolve
+ * o mesmo pedido (`duplicado: true`) em vez de criar outro.
  */
 export async function POST(request: NextRequest) {
   if (!autorizado(request)) {
@@ -41,20 +45,46 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Informe { sender: string }." }, { status: 400 });
   }
 
+  // Depois da auth e da validação, igual às outras rotas /api/n8n: 401 e 400
+  // não consomem cota de quem manda request malformada. A idempotência por
+  // `shopee_order_id` já cobre a reexecução do n8n; isto cobre o resto —
+  // pedido é escrita de dinheiro, é a rota que menos pode ser martelada.
+  const excedeu = checarLimite(request, "pedidos", sender);
+  if (excedeu) return excedeu;
+
   const quantidade =
     typeof quantity === "number" && Number.isInteger(quantity) && quantity > 0 ? quantity : null;
 
+  const nomeProduto =
+    typeof productName === "string" && productName.trim() ? productName.trim() : null;
+
   try {
     const conversa = await encontrarConversa(sender);
-    const pedido = await createOrder({
+
+    // Resolve o texto livre da Layla contra o catálogo. Se não achar ou ficar
+    // ambíguo, segue sem `product_id` — o pedido vale mais que o vínculo.
+    const produto = await resolverProdutoPorNome(nomeProduto);
+
+    const { pedido, duplicado, estoque } = await createOrder({
       sender,
       customerName: typeof customerName === "string" && customerName.trim() ? customerName.trim() : null,
-      productName: typeof productName === "string" && productName.trim() ? productName.trim() : null,
+      productName: nomeProduto,
       quantity: quantidade,
+      productId: produto?.id ?? null,
+      // Congela o preço do catálogo no momento da venda.
+      unitPrice: produto?.price ?? null,
       shopeeOrderId: typeof shopeeOrderId === "string" && shopeeOrderId.trim() ? shopeeOrderId.trim() : null,
       receiptImageUrl: conversa?.last_receipt_url ?? null,
     });
-    return NextResponse.json({ ok: true, pedido });
+
+    return NextResponse.json({
+      ok: true,
+      pedido,
+      duplicado,
+      estoque,
+      // A venda já aconteceu no WhatsApp; o pedido existe mesmo sem estoque.
+      estoqueInsuficiente: (estoque?.faltante ?? 0) > 0,
+    });
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
     console.error("[api/n8n/pedidos] POST", error);

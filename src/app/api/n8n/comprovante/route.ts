@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { setLastReceiptUrl } from "@/lib/data/conversations";
 import { autorizado } from "@/lib/n8n-auth";
+import { checarLimite } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,9 @@ export async function POST(request: NextRequest) {
   if (typeof receiptImageUrl !== "string" || !receiptImageUrl.trim()) {
     return NextResponse.json({ error: "Informe { receiptImageUrl: string }." }, { status: 400 });
   }
+
+  const excedeu = checarLimite(request, "comprovante", sender);
+  if (excedeu) return excedeu;
 
   try {
     await setLastReceiptUrl(sender, receiptImageUrl.trim());

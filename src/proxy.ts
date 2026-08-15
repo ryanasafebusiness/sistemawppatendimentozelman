@@ -7,7 +7,9 @@ import { publicEnv } from "@/lib/auth/public-env";
 // conferido dentro da própria rota (ver src/app/api/n8n/pausa/route.ts). Só
 // precisa ficar fora daqui para não ser redirecionada para /login, já que
 // quem chama é o workflow da Layla, sem cookie de sessão.
-const PUBLICAS = ["/login", "/auth", "/api/n8n"];
+// "/api/health" é pública de propósito: um monitor externo precisa alcançá-la
+// sem cookie, e ela não devolve nada sensível (ver src/app/api/health/route.ts).
+const PUBLICAS = ["/login", "/auth", "/api/n8n", "/api/health"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

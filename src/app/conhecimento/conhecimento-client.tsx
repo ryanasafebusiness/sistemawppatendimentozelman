@@ -42,7 +42,7 @@ export function ConhecimentoClient({
   const [uploading, startUpload] = useTransition();
   const [pendingDelete, startDelete] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
-  const { reindexing, runReindex } = useReindex("conhecimento");
+  const { reindexing, runReindex, status: reindexStatus } = useReindex("conhecimento");
   const toast = useToast();
 
   /* --------------------------------- regras -------------------------------- */
@@ -137,7 +137,7 @@ export function ConhecimentoClient({
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Regras de negócio</h2>
-            <ReindexIndicator active={reindexing} />
+            <ReindexIndicator active={reindexing} status={reindexStatus} />
           </div>
           
           <Button variant="primary" onClick={() => setEditing(null)} className="flex items-center gap-2 rounded-xl">

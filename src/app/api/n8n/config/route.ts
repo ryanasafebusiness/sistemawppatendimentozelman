@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { CHAVES, getSetting } from "@/lib/data/settings";
 import { autorizado } from "@/lib/n8n-auth";
+import { checarLimite } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,12 @@ export async function GET(request: NextRequest) {
   if (!autorizado(request)) {
     return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
   }
+
+  // Esta rota não recebe `sender` — sobra só o teto por origem. Ela é a mais
+  // barata das quatro (duas leituras cacheadas por 30s), então o limite alto
+  // por IP é proteção suficiente.
+  const excedeu = checarLimite(request, "config", null);
+  if (excedeu) return excedeu;
 
   try {
     const [pixKey, shopeeFreteUrl] = await Promise.all([

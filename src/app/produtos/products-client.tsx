@@ -22,7 +22,7 @@ export function ProductsClient({ initialProducts, initialError }: Props) {
   const [editing, setEditing] = useState<Product | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<Product | null>(null);
   const [pending, startTransition] = useTransition();
-  const { reindexing, runReindex } = useReindex("produtos");
+  const { reindexing, runReindex, status: reindexStatus } = useReindex("produtos");
   const toast = useToast();
 
   function onSaved(product: Product, created: boolean) {
@@ -57,7 +57,7 @@ export function ProductsClient({ initialProducts, initialError }: Props) {
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Produtos</h1>
-          <ReindexIndicator active={reindexing} />
+          <ReindexIndicator active={reindexing} status={reindexStatus} />
         </div>
         
         <Button variant="primary" onClick={() => setEditing(null)} className="flex items-center gap-2 rounded-xl">

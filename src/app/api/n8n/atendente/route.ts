@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { setNeedsAttention } from "@/lib/data/conversations";
 import { autorizado } from "@/lib/n8n-auth";
+import { checarLimite } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,9 @@ export async function POST(request: NextRequest) {
   if (typeof sender !== "string" || !sender.trim()) {
     return NextResponse.json({ error: "Informe { sender: string }." }, { status: 400 });
   }
+
+  const excedeu = checarLimite(request, "atendente", sender);
+  if (excedeu) return excedeu;
 
   try {
     const linha = await setNeedsAttention(sender, true);
