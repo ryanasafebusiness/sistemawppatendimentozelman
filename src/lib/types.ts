@@ -41,9 +41,16 @@ export type Order = {
   id: string;
   sender: string;
   customer_name: string | null;
+  /** Texto livre que a Layla ouviu do cliente — pode não bater com o catálogo. */
   product_name: string | null;
   quantity: number | null;
+  /** Preenchido só quando `product_name` casou com exatamente um produto ativo. */
+  product_id: string | null;
+  /** Preço congelado no momento da venda: mexer no catálogo não reescreve o histórico. */
+  unit_price: number | null;
   shopee_order_id: string | null;
   receipt_image_url: string | null;
+  /** Unidades que faltaram no estoque quando o pedido foi criado (0 = venda coberta). */
+  stock_shortfall: number;
   created_at: string;
 };

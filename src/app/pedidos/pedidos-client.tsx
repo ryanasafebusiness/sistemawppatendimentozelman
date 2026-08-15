@@ -1,12 +1,18 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Edit2, Package, Receipt, Trash2, X } from "lucide-react";
+import { AlertTriangle, Edit2, Package, Receipt, Trash2, X } from "lucide-react";
 
 import { useToast } from "@/components/toast";
 import { Button, ConfirmDialog, Field, inputClass, Modal } from "@/components/ui";
-import { formatDateTime } from "@/lib/format";
+import { formatBRL, formatDateTime } from "@/lib/format";
 import type { Order } from "@/lib/types";
+
+/** Sem preço unitário não dá pra calcular valor — pedido ainda não conferido. */
+function valorDoPedido(pedido: Order): number | null {
+  if (pedido.unit_price === null) return null;
+  return pedido.unit_price * (pedido.quantity ?? 1);
+}
 
 import { atualizarPedidoAction, excluirPedidoAction } from "./actions";
 
@@ -23,6 +29,9 @@ export function PedidosClient({
   const [excluindo, setExcluindo] = useState<Order | null>(null);
   const [pending, startTransition] = useTransition();
   const toast = useToast();
+
+  const total = pedidos.reduce((soma, p) => soma + (valorDoPedido(p) ?? 0), 0);
+  const semValor = pedidos.filter((p) => valorDoPedido(p) === null).length;
 
   function onSalvo(pedido: Order) {
     setPedidos((prev) => prev.map((p) => (p.id === pedido.id ? pedido : p)));
@@ -61,6 +70,23 @@ export function PedidosClient({
           <p className="font-medium text-slate-500 dark:text-slate-400 text-balance">
             Nenhum pedido registrado ainda.
           </p>
+        </div>
+      )}
+
+      {pedidos.length > 0 && (
+        <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-[1.5rem] bg-white dark:bg-slate-950 px-5 py-4 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
+          <div className="text-sm text-slate-500 dark:text-slate-400">
+            {pedidos.length} {pedidos.length === 1 ? "pedido" : "pedidos"}
+            {semValor > 0 && (
+              <span className="text-slate-400 dark:text-slate-500">
+                {" "}
+                · {semValor} sem valor (produto não vinculado ao catálogo)
+              </span>
+            )}
+          </div>
+          <div className="text-lg font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+            Total: {formatBRL(total)}
+          </div>
         </div>
       )}
 
@@ -108,10 +134,31 @@ export function PedidosClient({
               )}
             </div>
 
+            <div className="mt-1 text-sm tabular-nums">
+              {valorDoPedido(p) !== null ? (
+                <span className="font-semibold text-slate-900 dark:text-slate-100">
+                  {formatBRL(valorDoPedido(p)!)}
+                  {p.quantity && p.quantity > 1 && (
+                    <span className="ml-1.5 font-normal text-xs text-slate-400 dark:text-slate-500">
+                      ({formatBRL(p.unit_price!)} cada)
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <span className="text-slate-400 dark:text-slate-500">Valor a conferir</span>
+              )}
+            </div>
+
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm tabular-nums">
               <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 font-mono text-xs text-slate-700 dark:text-slate-300 ring-1 ring-inset ring-slate-200 dark:ring-slate-700">
                 {p.shopee_order_id ? `ID Shopee: ${p.shopee_order_id}` : "Sem ID da Shopee"}
               </span>
+              {p.stock_shortfall > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 text-xs font-medium text-amber-800 dark:text-amber-300 ring-1 ring-inset ring-amber-200 dark:ring-amber-900">
+                  <AlertTriangle className="size-3.5" />
+                  Estoque insuficiente: faltaram {p.stock_shortfall}
+                </span>
+              )}
               <span className="text-xs text-slate-400">{formatDateTime(p.created_at)}</span>
             </div>
           </div>
@@ -189,6 +236,9 @@ function PedidoForm({
   const [customerName, setCustomerName] = useState(pedido.customer_name ?? "");
   const [productName, setProductName] = useState(pedido.product_name ?? "");
   const [quantity, setQuantity] = useState(pedido.quantity ? String(pedido.quantity) : "");
+  const [unitPrice, setUnitPrice] = useState(
+    pedido.unit_price !== null ? String(pedido.unit_price) : "",
+  );
   const [shopeeOrderId, setShopeeOrderId] = useState(pedido.shopee_order_id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -201,6 +251,7 @@ function PedidoForm({
         customerName,
         productName,
         quantity,
+        unitPrice,
         shopeeOrderId,
       });
       if (r.ok) {
@@ -247,6 +298,17 @@ function PedidoForm({
             />
           </Field>
         </div>
+
+        <Field label="Valor unitário (R$)">
+          <input
+            value={unitPrice}
+            onChange={(e) => setUnitPrice(e.target.value)}
+            disabled={pending}
+            inputMode="decimal"
+            placeholder="Em branco: usa o preço do catálogo"
+            className={`${inputClass} tabular-nums`}
+          />
+        </Field>
 
         <Field label="ID do pedido na Shopee">
           <input
