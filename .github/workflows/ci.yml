@@ -1,0 +1,72 @@
+name: CI
+
+# Único gate antes da Vercel: o deploy sai direto de `main`, então o que
+# quebrar aqui quebraria em produção.
+on:
+  # Só `main` no push: em branch com PR aberto, `pull_request` já cobre, e as
+  # duas regras juntas rodariam o mesmo commit duas vezes.
+  push:
+    branches: [main]
+  pull_request:
+
+# Um PR que recebe vários pushes seguidos não precisa manter as execuções
+# antigas rodando.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificacao:
+    name: Lint, tipos e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # SEM env vars de propósito. Foi verificado empiricamente (build rodado
+    # numa cópia do projeto sem nenhum .env): todas as rotas são dinâmicas
+    # (`force-dynamic` / uso de cookies), então o Next não executa nenhuma
+    # página no build e os getters de `src/lib/env.ts` — que lançam quando a
+    # variável falta — nunca são avaliados. O build passa com o ambiente vazio.
+    #
+    # Se um dia alguém tornar uma rota estática e ela ler `env.*`, este job vai
+    # falhar com "Variável de ambiente ausente: ...". Isso é o sinal correto, e
+    # não deve ser silenciado com valores falsos aqui: o certo é manter a rota
+    # dinâmica ou mover a leitura para runtime.
+    #
+    # Nunca coloque segredo real neste arquivo. Os valores de produção vivem
+    # apenas nas variáveis de ambiente do projeto na Vercel.
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 22 + cache do npm
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          # Cacheia o diretório do npm usando o package-lock.json como chave.
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Checagem de tipos
+        run: npm run typecheck
+
+      # `next build` roda o TypeScript de novo, mas cobre o que o tsc sozinho
+      # não vê: resolução de rotas, "use client"/"use server", bundling.
+      - name: Build
+        run: npm run build
+
+  # Ainda não existe nenhum teste automatizado no projeto. Este job existe só
+  # para isso ficar visível no resumo do CI em vez de passar despercebido —
+  # ele não finge que testou nada. Ao adicionar um runner de testes de verdade,
+  # troque o `run` por `npm test` e apague este comentário.
+  testes:
+    name: Testes (inexistentes)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Aviso
+        run: echo "::warning::O projeto não tem testes automatizados. Nada foi verificado neste job."

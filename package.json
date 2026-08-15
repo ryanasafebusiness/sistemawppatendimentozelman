@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "echo 'Não há testes automatizados neste projeto ainda.' && exit 1"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.4",
