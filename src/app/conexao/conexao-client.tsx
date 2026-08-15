@@ -23,6 +23,7 @@ import {
   conectarAction,
   desconectarAction,
   desconectarDoPainelAction,
+  salvarServidorAction,
   selecionarInstanciaAction,
   trocarInstanciaAction,
   validarTokenAction,
@@ -42,6 +43,10 @@ export function ConexaoClient({
   const [estado, setEstado] = useState(estadoInicial);
   const [error, setError] = useState(erroInicial);
   const [token, setToken] = useState("");
+  const [servidor, setServidor] = useState(estadoInicial?.servidor ?? "");
+  // Vazio = mantém o que já está salvo. Nunca recebemos o token atual do
+  // servidor, então não dá para pré-preencher — e nem se deve.
+  const [adminToken, setAdminToken] = useState("");
   const [previa, setPrevia] = useState<InstanciaPublica | null>(null);
   const [pending, startTransition] = useTransition();
   const toast = useToast();
@@ -106,6 +111,24 @@ export function ConexaoClient({
       setToken("");
       setError(null);
       toast.success("Instância trocada.");
+    });
+  }
+
+  const servidorMudou =
+    servidor.trim().replace(/\/+$/, "") !== (estado?.servidor ?? "").replace(/\/+$/, "");
+
+  function salvarServidor() {
+    startTransition(async () => {
+      const r = await salvarServidorAction(servidor, adminToken);
+      if (!r.ok) {
+        setError(r.error);
+        return toast.error(r.error);
+      }
+      setEstado(r.estado);
+      setServidor(r.estado.servidor ?? "");
+      setAdminToken("");
+      setError(null);
+      toast.success("Servidor salvo.");
     });
   }
 
@@ -284,6 +307,72 @@ export function ConexaoClient({
           </div>
         )}
       </div>
+
+      <section className="rounded-[1.5rem] bg-white p-6 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-950 dark:ring-slate-100/10">
+        <h2 className="mb-1 font-medium text-slate-900 dark:text-slate-100">
+          Servidor UazAPI
+        </h2>
+        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
+          Onde suas instâncias estão hospedadas. Troque aqui para apontar o painel
+          para outro provedor — as instâncias listadas abaixo vêm deste servidor.
+        </p>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="URL do servidor">
+            <input
+              value={servidor}
+              onChange={(e) => setServidor(e.target.value)}
+              disabled={pending}
+              className={inputClass}
+              placeholder="https://seu-servidor.uazapi.com"
+            />
+          </Field>
+          <Field label="Admin token (opcional)">
+            <input
+              value={adminToken}
+              onChange={(e) => setAdminToken(e.target.value)}
+              disabled={pending}
+              className={inputClass}
+              type="password"
+              placeholder={estado?.temAdminToken ? "••••••••  (já configurado)" : "sem admin token"}
+            />
+          </Field>
+        </div>
+
+        <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+          O admin token é o que permite listar as instâncias deste servidor. Sem ele,
+          a escolha é colando o token da instância.
+        </p>
+
+        {servidorMudou && (
+          <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-900 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900/60">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <span>
+              Trocar de servidor solta a instância conectada — o token dela só vale no
+              servidor onde ela vive. Você escolhe uma nova na lista depois de salvar.
+              {estado?.ativa && (
+                <>
+                  {" "}
+                  Se <strong>{estado.ativa.name}</strong> ainda estiver com a Layla ligada,
+                  desligue o webhook dela direto no servidor antigo — daqui o painel não
+                  alcança mais.
+                </>
+              )}
+            </span>
+          </div>
+        )}
+
+        <div className="mt-4">
+          <Button
+            variant="primary"
+            disabled={pending || !servidor.trim()}
+            className="rounded-xl"
+            onClick={salvarServidor}
+          >
+            Salvar servidor
+          </Button>
+        </div>
+      </section>
 
       {estado?.podeListar && (
         <section className="rounded-[1.5rem] bg-white p-6 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-950 dark:ring-slate-100/10">

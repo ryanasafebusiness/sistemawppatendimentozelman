@@ -60,7 +60,7 @@ Referência canônica: `.env.example`. Todas são lidas em runtime.
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | sim | Chave pública do Supabase, usada no login |
 | `N8N_BASE_URL` | sim | Base do n8n, sem barra no fim (ex: `https://n8n.exemplo.com`) |
 | `N8N_API_SECRET` | sim | Segredo do header `x-api-key` das rotas `/api/n8n/*` |
-| `UAZAPI_BASE_URL` | sim | Base da UazAPI, sem barra no fim |
+| `UAZAPI_BASE_URL` | não | Servidor UazAPI — **valor inicial apenas**; o que vale é o gravado na aba Conexão (`app_settings`), trocável pela interface sem redeploy |
 | `UAZAPI_ADMIN_TOKEN` | não | Permite listar as instâncias da conta para você escolher qual conectar, na aba Conexão. Sem ele a tela cai no modo manual (colar o token da instância) |
 | `N8N_REINDEX_PRODUTOS_PATH` | não | Sobrescreve o path do webhook de reindexação de produtos |
 | `N8N_REINDEX_CONHECIMENTO_PATH` | não | Idem, para conhecimento |
@@ -131,9 +131,15 @@ As duas fontes de conhecimento da Layla:
 Toda alteração dispara reindexação da busca semântica.
 
 ### Conexão (`/conexao`)
-Escolha de qual WhatsApp o painel opera. **Nenhuma instância vem
-pré-configurada** — com `UAZAPI_ADMIN_TOKEN` a tela lista as instâncias da
-conta e você conecta clicando; sem ele, cola o token da instância.
+Escolha do **servidor** UazAPI e de qual WhatsApp o painel opera.
+
+O servidor é editável na tela: dá para apontar o painel para outro provedor sem
+redeploy. Trocar o servidor solta a instância conectada de propósito — o token
+de uma instância só vale dentro do servidor que a hospeda.
+
+**Nenhuma instância vem pré-configurada** — com admin token a tela lista as
+instâncias da conta e você conecta clicando; sem ele, cola o token da
+instância.
 
 O painel opera **uma instância por vez**: ao escolher uma, a Layla é ligada
 nela e **desligada em todas as outras** da conta. Isso importa porque o webhook

@@ -104,7 +104,13 @@ function Midia({ mensagem, url }: { mensagem: Mensagem; url: string | null | und
         alt={mensagem.texto || "imagem"}
         width={800}
         height={800}
-        unoptimized={url.startsWith("blob:")}
+        // Sempre sem otimizar. A mídia vem do servidor UazAPI, que agora é
+        // configurável na aba Conexão — e `images.remotePatterns` do
+        // next.config é fixado em tempo de build. Otimizar exigiria conhecer o
+        // host antes do deploy; apontar o painel para outro provedor voltaria
+        // "hostname is not configured" em runtime, que nem aparece no build.
+        // Servida direto do src, qualquer host funciona.
+        unoptimized
         className="mb-1 max-h-72 w-auto rounded-xl object-contain"
       />
     </a>

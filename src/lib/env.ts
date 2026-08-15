@@ -27,8 +27,15 @@ export const env = {
   get N8N_BASE_URL() {
     return required("N8N_BASE_URL").replace(/\/+$/, "");
   },
+  /**
+   * Servidor UazAPI padrão. OPCIONAL: serve de valor inicial para quem sobe o
+   * painel do zero. O que vale é o gravado na aba Conexão (`app_settings`),
+   * trocável pela interface sem redeploy — inclusive para apontar para outro
+   * provedor.
+   */
   get UAZAPI_BASE_URL() {
-    return required("UAZAPI_BASE_URL").replace(/\/+$/, "");
+    const v = process.env.UAZAPI_BASE_URL?.trim();
+    return v ? v.replace(/\/+$/, "") : null;
   },
   /**
    * Token de administrador da conta UazAPI. É ele que permite LISTAR as

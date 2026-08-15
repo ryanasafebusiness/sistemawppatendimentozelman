@@ -3,6 +3,10 @@ import "server-only";
 import { supabase } from "@/lib/supabase";
 
 export const CHAVES = {
+  /** Servidor UazAPI. Sobrescreve `UAZAPI_BASE_URL` do ambiente. */
+  uazapiBaseUrl: "uazapi_base_url",
+  /** Admin token do servidor acima. Sobrescreve `UAZAPI_ADMIN_TOKEN`. */
+  uazapiAdminToken: "uazapi_admin_token",
   uazapiToken: "uazapi_token",
   pixKey: "pix_key",
   shopeeFreteUrl: "shopee_frete_url",

@@ -31,7 +31,10 @@ export function Avatar({
         alt={nome}
         width={128}
         height={128}
-        unoptimized={url.startsWith("blob:")} // Blobs não podem ser otimizados pelo Next
+        // Sem otimizar: a foto vem do WhatsApp ou do servidor UazAPI, que é
+        // configurável na aba Conexão. `remotePatterns` é fixado em build, e um
+        // host novo quebraria em runtime sem aparecer no build.
+        unoptimized
         onError={() => setUrlQuebrada(url)}
         className={`${className} shrink-0 rounded-full bg-slate-100 object-cover`}
       />

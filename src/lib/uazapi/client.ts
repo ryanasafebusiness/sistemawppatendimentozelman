@@ -34,11 +34,36 @@ export function semToken(i: UazInstance): InstanciaPublica {
 
 class UazapiError extends Error {}
 
+/**
+ * Servidor UazAPI em uso: o gravado na aba Conexão vence; sem ele, cai no
+ * valor do ambiente. Existir os dois permite subir o painel já apontando para
+ * algum lugar, sem impedir que você troque de provedor pela interface.
+ *
+ * A leitura é barata: `getSetting` tem cache de 30s.
+ */
+export async function baseUrlAtiva(): Promise<string> {
+  const salvo = (await getSetting(CHAVES.uazapiBaseUrl))?.trim();
+  const base = salvo ? salvo.replace(/\/+$/, "") : env.UAZAPI_BASE_URL;
+
+  if (!base) {
+    throw new UazapiError(
+      "Nenhum servidor UazAPI configurado. Informe a URL na aba Conexão.",
+    );
+  }
+  return base;
+}
+
+/** Admin token do servidor em uso. Mesma precedência da URL. */
+export async function adminTokenAtivo(): Promise<string | null> {
+  const salvo = (await getSetting(CHAVES.uazapiAdminToken))?.trim();
+  return salvo || env.UAZAPI_ADMIN_TOKEN;
+}
+
 async function chamar<T>(
   path: string,
   { method = "POST", auth, body }: { method?: string; auth: Record<string, string>; body?: unknown },
 ): Promise<T> {
-  const res = await fetch(`${env.UAZAPI_BASE_URL}${path}`, {
+  const res = await fetch(`${await baseUrlAtiva()}${path}`, {
     method,
     headers: { ...auth, "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -77,7 +102,7 @@ const instancia = (token: string) => ({ token });
  * escolhe por `id`; quem resolve id -> token é sempre o servidor.
  */
 export async function listarInstancias(): Promise<UazInstance[]> {
-  const admin = env.UAZAPI_ADMIN_TOKEN;
+  const admin = await adminTokenAtivo();
   if (!admin) return [];
 
   const lista = await chamar<UazInstance[]>("/instance/all", {

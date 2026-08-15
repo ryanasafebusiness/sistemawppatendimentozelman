@@ -1,9 +1,11 @@
 "use server";
 
 import { semSessao } from "@/lib/auth/guard";
-import { CHAVES, setSetting } from "@/lib/data/settings";
+import { CHAVES, getSetting, setSetting } from "@/lib/data/settings";
 import { env } from "@/lib/env";
 import {
+  adminTokenAtivo,
+  baseUrlAtiva,
   conectarInstancia,
   configurarWebhook,
   desconectarInstancia,
@@ -92,6 +94,12 @@ export type ConexaoEstado = {
   instancias: InstanciaPublica[];
   /** false = sem admin token, não dá para listar. */
   podeListar: boolean;
+  /** Servidor UazAPI em uso, para a tela mostrar e deixar editar. */
+  servidor: string | null;
+  /** true = servidor definido no painel; false = ainda o do ambiente. */
+  servidorDoPainel: boolean;
+  /** true = existe admin token (do painel ou do ambiente). */
+  temAdminToken: boolean;
 };
 
 export type ConexaoResult =
@@ -135,13 +143,16 @@ async function automacaoLigada(token: string): Promise<boolean> {
  */
 async function montarEstado(qrcode?: string, paircode?: string): Promise<ConexaoEstado> {
   invalidarCacheInstancia();
-  const [ativa, atual, listaRes] = await Promise.all([
+  const [ativa, atual, listaRes, servidor, servidorSalvo, admin] = await Promise.all([
     instanciaAtiva(),
     tokenAtivo(),
     listarInstancias().catch((err) => {
       console.error("[conexao] falha ao listar instâncias:", err);
       return [] as Awaited<ReturnType<typeof listarInstancias>>;
     }),
+    baseUrlAtiva().catch(() => null),
+    getSetting(CHAVES.uazapiBaseUrl),
+    adminTokenAtivo(),
   ]);
 
   return {
@@ -152,6 +163,9 @@ async function montarEstado(qrcode?: string, paircode?: string): Promise<Conexao
     automacaoLigada: ativa ? await automacaoLigada(ativa.token) : false,
     instancias: listaRes.map(semToken),
     podeListar: listaRes.length > 0,
+    servidor,
+    servidorDoPainel: Boolean(servidorSalvo),
+    temAdminToken: Boolean(admin),
   };
 }
 
@@ -252,6 +266,55 @@ export async function trocarInstanciaAction(token: string): Promise<ConexaoResul
     await setSetting(CHAVES.uazapiToken, limpo);
     invalidarCacheInstancia();
     await aplicarAutomacao(limpo);
+    return { ok: true, estado: await montarEstado() };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/**
+ * Troca o servidor UazAPI que o painel usa.
+ *
+ * Solta a instância escolhida junto, e isso não é zelo excessivo: o token de
+ * uma instância só existe dentro do servidor que a hospeda. Mantê-lo depois de
+ * trocar a URL faria o painel bater num host novo com credencial de outro —
+ * todas as chamadas falhariam com erro de autenticação, e a tela mostraria
+ * "instância inválida" em vez de "escolha uma instância".
+ *
+ * O webhook da instância antiga NÃO é desligado aqui: ela vive no servidor
+ * anterior, que pode nem estar mais acessível. Se ela ainda apontar para a
+ * Layla, é preciso desligar por lá — a tela avisa.
+ */
+export async function salvarServidorAction(
+  baseUrl: string,
+  adminToken: string,
+): Promise<ConexaoResult> {
+  const bloqueio = await semSessao();
+  if (bloqueio) return { ok: false, error: bloqueio };
+
+  const url = baseUrl.trim().replace(/\/+$/, "");
+  if (!url) return { ok: false, error: "Informe a URL do servidor UazAPI." };
+
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return { ok: false, error: "URL inválida. Use algo como https://seu-servidor.com" };
+  }
+  if (parsed.protocol !== "https:" && parsed.hostname !== "localhost") {
+    return { ok: false, error: "Use https:// — o token da instância viaja nessa conexão." };
+  }
+
+  try {
+    const anterior = await baseUrlAtiva().catch(() => null);
+    const mudou = anterior !== url;
+
+    await setSetting(CHAVES.uazapiBaseUrl, url);
+    await setSetting(CHAVES.uazapiAdminToken, adminToken.trim() || null);
+
+    if (mudou) await setSetting(CHAVES.uazapiToken, null);
+    invalidarCacheInstancia();
+
     return { ok: true, estado: await montarEstado() };
   } catch (err) {
     return fail(err);
