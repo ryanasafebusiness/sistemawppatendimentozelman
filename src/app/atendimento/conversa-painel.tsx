@@ -14,7 +14,7 @@ import {
   UserX,
 } from "lucide-react";
 import Image from "next/image";
-import React, { useEffect, useRef, useState, useTransition } from "react";
+import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import useSWR from "swr";
 
 import { Avatar } from "@/components/avatar";
@@ -34,7 +34,14 @@ import {
 } from "./actions";
 
 const POLL_MS = 10_000;
+
+/** Referência estável para o caso "SWR ainda não trouxe nada". */
+const VAZIO: Mensagem[] = [];
 const PAGINA = 60;
+
+function idOtimista() {
+  return `otimista-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
 
 const hora = new Intl.DateTimeFormat("pt-BR", {
   hour: "2-digit",
@@ -109,6 +116,7 @@ export const ConversaPainel = React.memo(function ConversaPainel({
   atendente,
   onEstadoMudou,
   onLido,
+  onBack,
 }: {
   conversa: ConversaMesclada;
   atendente: string;
@@ -143,7 +151,9 @@ export const ConversaPainel = React.memo(function ConversaPainel({
     }
   );
 
-  const mensagensServidor = data?.mensagens ?? [];
+  // `?? VAZIO` e não `?? []`: um literal novo a cada render invalidaria os
+  // useMemo abaixo enquanto o SWR ainda não trouxe nada.
+  const mensagensServidor = data?.mensagens ?? VAZIO;
   const temMais = data?.temMais ?? false;
   const erro = swrError ? String(swrError) : null;
   const carregando = isLoading;
@@ -158,16 +168,41 @@ export const ConversaPainel = React.memo(function ConversaPainel({
   const [enviosOtimistas, setEnviosOtimistas] = useState<Mensagem[]>([]);
 
   // Some o otimista assim que a mensagem real (mesmo texto, enviada por mim) chegar do servidor.
-  const otimistasPendentes = enviosOtimistas.filter(
-    (o) => !mensagensServidor.some((m) => m.fromMe && m.texto === o.texto),
-  );
-  const mensagens = [...mensagensServidor, ...otimistasPendentes];
+  //
+  // Os dois useMemo existem por identidade, não por custo de CPU: `mensagens`
+  // é dependência de três effects abaixo. Como array literal, ele era novo a
+  // cada render e fazia os três rodarem sempre — inclusive o do
+  // `scrollIntoView`, que arrastava a conversa para o fim em todo render.
+  const otimistasPendentes = useMemo(
+    () => {
+      const confirmadas = new Map<string, number>();
 
-  // Trocou de conversa: zera tudo e marca como lida.
+      for (const mensagem of mensagensServidor) {
+        if (!mensagem.fromMe) continue;
+        confirmadas.set(mensagem.texto, (confirmadas.get(mensagem.texto) ?? 0) + 1);
+      }
+
+      return enviosOtimistas.filter((otimista) => {
+        const disponiveis = confirmadas.get(otimista.texto) ?? 0;
+        if (disponiveis <= 0) return true;
+        confirmadas.set(otimista.texto, disponiveis - 1);
+        return false;
+      });
+    },
+    [enviosOtimistas, mensagensServidor],
+  );
+  const mensagens = useMemo(
+    () => [...mensagensServidor, ...otimistasPendentes],
+    [mensagensServidor, otimistasPendentes],
+  );
+
+  // Conversa aberta: marca como lida.
+  //
+  // Não zera mais `midias`/`enviosOtimistas`/`limite` aqui: o pai monta este
+  // componente com `key={chatid}` (ver conversations-table.tsx), então trocar
+  // de conversa já remonta tudo do zero. Os setState eram redundantes e
+  // rodavam um render extra a cada troca.
   useEffect(() => {
-    setMidias({});
-    setEnviosOtimistas([]);
-    setLimite(PAGINA);
     rolarAoFim.current = true;
     onLido(conversa.chatid);
     marcarLidoAction(conversa.chatid);
@@ -225,10 +260,12 @@ export const ConversaPainel = React.memo(function ConversaPainel({
     // em segundo plano, sem travar a tela esperando a rede.
     setTexto("");
     rolarAoFim.current = true;
+    const otimistaId = idOtimista();
+
     setEnviosOtimistas((prev) => [
       ...prev,
       {
-        id: `otimista-${Date.now()}`,
+        id: otimistaId,
         fromMe: true,
         texto: corpo,
         tipo: "text",
@@ -242,7 +279,7 @@ export const ConversaPainel = React.memo(function ConversaPainel({
       const r = await enviarMensagemAction(conversa.chatid, corpo, atendente);
       if (!r.ok) {
         toast.error(r.error);
-        setEnviosOtimistas((prev) => prev.filter((m) => m.texto !== corpo));
+        setEnviosOtimistas((prev) => prev.filter((m) => m.id !== otimistaId));
         return;
       }
       if (r.pausou && !conversa.paused) {

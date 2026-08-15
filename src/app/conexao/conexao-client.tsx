@@ -10,7 +10,7 @@ import {
   Smartphone,
   Unplug,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 
 import { Avatar } from "@/components/avatar";
 import { useToast } from "@/components/toast";
@@ -71,13 +71,12 @@ export function ConexaoClient({
   }, []);
 
   // O QR expira rápido; enquanto está na tela vale reconsultar até parear.
-  const conectadaRef = useRef(conectada);
-  conectadaRef.current = conectada;
+  // `conectada` está nas deps, então o intervalo é reassinado quando ela muda
+  // e o `return` acima já desliga o polling — não precisa de ref espelhando o
+  // estado (que além de redundante, era leitura de ref durante o render).
   useEffect(() => {
     if (!pareando || conectada) return;
-    const id = setInterval(() => {
-      if (!conectadaRef.current) recarregar();
-    }, POLL_MS);
+    const id = setInterval(recarregar, POLL_MS);
     return () => clearInterval(id);
   }, [pareando, conectada, recarregar]);
 

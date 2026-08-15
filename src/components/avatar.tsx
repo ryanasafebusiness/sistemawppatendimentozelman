@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 /**
  * Foto de perfil com queda para a inicial do nome.
@@ -18,13 +18,13 @@ export function Avatar({
   url?: string | null;
   className?: string;
 }) {
-  const [quebrou, setQuebrou] = useState(false);
+  // Guarda a URL que falhou, não um booleano: troca de conversa reaproveita o
+  // componente, e com um booleano um erro anterior esconderia a foto do
+  // contato seguinte. Comparando a URL, o reset sai de graça no próprio
+  // render — sem effect e sem depender de `key` no componente pai.
+  const [urlQuebrada, setUrlQuebrada] = useState<string | null>(null);
 
-  // Troca de conversa reaproveita o componente; sem isso, um erro anterior
-  // esconderia a foto do contato seguinte.
-  useEffect(() => setQuebrou(false), [url]);
-
-  if (url && !quebrou) {
+  if (url && urlQuebrada !== url) {
     return (
       <Image
         src={url}
@@ -32,7 +32,7 @@ export function Avatar({
         width={128}
         height={128}
         unoptimized={url.startsWith("blob:")} // Blobs não podem ser otimizados pelo Next
-        onError={() => setQuebrou(true)}
+        onError={() => setUrlQuebrada(url)}
         className={`${className} shrink-0 rounded-full bg-slate-100 object-cover`}
       />
     );

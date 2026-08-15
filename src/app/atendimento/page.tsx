@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { listarAtendimento, type ConversaMesclada } from "@/lib/data/atendimento";
@@ -5,6 +6,11 @@ import { listarAtendimento, type ConversaMesclada } from "@/lib/data/atendimento
 import { ConversationsTable } from "./conversations-table";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Atendimento | Painel Zelman System",
+  description: "Lista de conversas do WhatsApp com pausa, assunção e envio manual.",
+};
 
 export default function AtendimentoPage() {
   return (

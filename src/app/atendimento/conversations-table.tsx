@@ -9,7 +9,7 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import useSWR from "swr";
 
 import { Avatar } from "@/components/avatar";
@@ -37,7 +37,18 @@ export function ConversationsTable({
   initialError,
   initialTemMais,
 }: Props) {
-  const [atendente, setAtendente] = useState("");
+  // localStorage não existe no SSR. `useSyncExternalStore` devolve "" no
+  // servidor e na hidratação, e o valor salvo logo depois — sem passar por um
+  // effect que faria setState em cascata.
+  const atendenteSalvo = React.useSyncExternalStore(
+    () => () => {},
+    () => localStorage.getItem(ATENDENTE_KEY) ?? "",
+    () => "",
+  );
+  // Enquanto for null, vale o que está no localStorage; ao digitar, vale o
+  // que a pessoa digitou.
+  const [atendenteEditado, setAtendenteEditado] = useState<string | null>(null);
+  const atendente = atendenteEditado ?? atendenteSalvo;
   const [selecionada, setSelecionada] = useState<string | null>(
     initialConversations[0]?.chatid ?? null,
   );
@@ -54,22 +65,39 @@ export function ConversationsTable({
 
   const url = `/api/conversations?limit=${limite}&grupos=${grupos ? 1 : 0}`;
   
+  // `fallbackData` faz `data` nunca ser undefined, então não dá para usar
+  // `data` como sinal de "já buscou". Este flag é esse sinal.
+  const [buscouDoCliente, setBuscouDoCliente] = useState(false);
+
   const { data, error: swrError, mutate } = useSWR(url, fetcher, {
     fallbackData: { conversas: initialConversations, aviso: initialAviso, temMais: initialTemMais },
     refreshInterval: POLL_MS,
     revalidateOnFocus: true,
+    onSuccess: () => setBuscouDoCliente(true),
   });
 
-  // Mantemos um state local para permitir atualizações otimistas do chat
-  // sem precisar dar mutate local no array inteiro do SWR, que é meio complexo com listagens paginadas.
-  // Wait, actually SWR returns `data`, we can just use `data.conversas` and apply optimistic updates via a local override dictionary.
+  // Dicionário de sobrescritas por chatid, aplicado por cima do que o SWR
+  // devolve. Evita ter que dar mutate no array inteiro — que com paginação
+  // exigiria reconstruir a página certa a cada clique.
   const [optimisticState, setOptimisticState] = useState<
     Record<
       string,
       { paused: boolean; assumedBy: string | null; naoLidas: number; precisaAtendente: boolean }
     >
   >({});
-  const error = swrError ? (swrError instanceof Error ? swrError.message : String(swrError)) : null;
+
+  // `initialError` vem de uma falha no render do servidor (`page.tsx` engole a
+  // exceção de `listarAtendimento()` para a página ainda pintar). Sem ele
+  // aqui, UazAPI ou Supabase fora do ar viravam uma lista vazia silenciosa até
+  // o primeiro poll do SWR falhar 15s depois — ou para sempre, se o poll
+  // desse certo. Some assim que uma busca do cliente funciona.
+  const error = swrError
+    ? swrError instanceof Error
+      ? swrError.message
+      : String(swrError)
+    : buscouDoCliente
+      ? null
+      : initialError;
   const conversasBase = data?.conversas ?? initialConversations;
   const aviso = data?.aviso ?? initialAviso;
   const temMais = data?.temMais ?? initialTemMais;
@@ -82,12 +110,8 @@ export function ConversationsTable({
     return c;
   });
 
-  useEffect(() => {
-    setAtendente(localStorage.getItem(ATENDENTE_KEY) ?? "");
-  }, []);
-
   function onAtendenteChange(value: string) {
-    setAtendente(value);
+    setAtendenteEditado(value);
     localStorage.setItem(ATENDENTE_KEY, value);
   }
 
