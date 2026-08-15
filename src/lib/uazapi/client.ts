@@ -69,6 +69,31 @@ const instancia = (token: string) => ({ token });
 
 /* ------------------------------- instâncias ------------------------------- */
 
+/**
+ * Todas as instâncias da conta, para o painel montar a lista de escolha.
+ *
+ * Exige o admin token. A resposta traz o token de CADA instância — por isso
+ * nada daqui pode descer para o browser sem passar por `semToken()`. A tela
+ * escolhe por `id`; quem resolve id -> token é sempre o servidor.
+ */
+export async function listarInstancias(): Promise<UazInstance[]> {
+  const admin = env.UAZAPI_ADMIN_TOKEN;
+  if (!admin) return [];
+
+  const lista = await chamar<UazInstance[]>("/instance/all", {
+    method: "GET",
+    auth: { admintoken: admin },
+  });
+
+  return Array.isArray(lista) ? lista : [];
+}
+
+/** Resolve o id escolhido na tela para a instância completa (com token). */
+export async function instanciaPorId(id: string): Promise<UazInstance | null> {
+  const lista = await listarInstancias();
+  return lista.find((i) => i.id === id) ?? null;
+}
+
 
 /** Inicia o pareamento. Sem telefone devolve QR code; com telefone, um paircode. */
 export function conectarInstancia(token: string, telefone?: string) {
@@ -110,25 +135,26 @@ export function invalidarCacheInstancia() {
 }
 
 /**
- * A instância que o painel opera, identificada pelo UAZAPI_TOKEN.
+ * A instância que o painel opera — a escolhida na aba Conexão, nada mais.
  *
- * Antes isto passava por `/instance/all` com o admin token, o que exigia uma
- * credencial de privilégio amplo e trazia de volta os tokens de todas as
- * instâncias da conta. Agora o painel só enxerga a instância do próprio token.
+ * A leitura do estado passa pelo token da própria instância, não pelo admin
+ * token: só a LISTAGEM (`listarInstancias`) usa a credencial ampla, e o que
+ * ela devolve nunca chega ao browser sem passar por `semToken()`.
  */
 /**
- * Token da instância em uso: o gravado nas Configurações vence; sem ele, cai
- * na variável de ambiente. A env var deixa de ser obrigatória quando existe
- * um token salvo, para dar para trocar de número sem redeploy.
+ * Token da instância em uso — APENAS o que foi escolhido no painel.
+ *
+ * Não existe mais fallback para a variável de ambiente. Uma instância vinda do
+ * ambiente era uma instância "pré-salva": o painel subia já operando um número
+ * que ninguém escolheu, e pior, mantinha o webhook dela ligado na Layla em
+ * paralelo com a escolhida de verdade — foi assim que duas instâncias
+ * passaram a alimentar o mesmo workflow ao mesmo tempo.
+ *
+ * `null` aqui significa "nenhuma instância conectada", e o painel mostra o
+ * convite para escolher uma na aba Conexão.
  */
 export async function tokenAtivo(): Promise<string | null> {
-  const salvo = await getSetting(CHAVES.uazapiToken);
-  if (salvo) return salvo;
-  try {
-    return env.UAZAPI_TOKEN;
-  } catch {
-    return null;
-  }
+  return (await getSetting(CHAVES.uazapiToken)) || null;
 }
 
 /** Consulta uma instância pelo token sem tocar no cache nem no que está em uso. */
@@ -297,5 +323,20 @@ export function configurarWebhook(token: string, url: string) {
       events: ["messages"],
       excludeMessages: ["wasSentByApi", "isGroupYes"],
     },
+  });
+}
+
+/**
+ * Desliga o webhook de uma instância.
+ *
+ * Sem isto, trocar de instância no painel só LIGAVA a nova — a antiga
+ * continuava mandando mensagem para a Layla para sempre. Duas instâncias
+ * ficaram assim, e o agente respondia clientes de um número que o painel nem
+ * listava.
+ */
+export function desligarWebhook(token: string, url: string) {
+  return chamar<UazWebhook[]>("/webhook", {
+    auth: instancia(token),
+    body: { url, enabled: false, events: [] },
   });
 }

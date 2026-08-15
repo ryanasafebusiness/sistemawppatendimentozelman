@@ -1,15 +1,18 @@
 "use server";
 
 import { semSessao } from "@/lib/auth/guard";
-import { CHAVES, getSetting, setSetting } from "@/lib/data/settings";
+import { CHAVES, setSetting } from "@/lib/data/settings";
 import { env } from "@/lib/env";
 import {
   conectarInstancia,
   configurarWebhook,
   desconectarInstancia,
+  desligarWebhook,
   inspecionarToken,
   instanciaAtiva,
+  instanciaPorId,
   invalidarCacheInstancia,
+  listarInstancias,
   semToken,
   tokenAtivo,
   webhookAtual,
@@ -24,30 +27,71 @@ import {
 const LAYLA_WEBHOOK_URL = () => `${env.N8N_BASE_URL}/webhook/zelman-wpp`;
 
 /**
- * Liga a automação na instância ativa. Best-effort: o webhook é por
- * instância (não segue o número sozinho), então isso precisa rodar sempre
- * que o painel troca de token — mas uma falha aqui não pode quebrar a troca
- * em si, o token já foi validado e salvo.
+ * Liga a Layla na instância escolhida e DESLIGA em todas as outras da conta.
+ *
+ * O desligamento é a parte que faltava. O webhook é por instância e não segue
+ * o número: antes, trocar de instância no painel só ligava a nova, e a antiga
+ * seguia despejando mensagem na Layla indefinidamente. Foi assim que dois
+ * WhatsApps diferentes passaram a alimentar o mesmo workflow — com o agente
+ * atendendo clientes de um número que o painel nem listava.
+ *
+ * Best-effort de propósito: a instância já foi validada e salva, e uma falha
+ * de rede aqui não pode desfazer a escolha. O que não deu certo aparece no
+ * selo "Layla ligada/desligada" da tela.
  */
-async function ligarAutomacao(token: string): Promise<void> {
+async function aplicarAutomacao(tokenEscolhido: string): Promise<void> {
+  const url = LAYLA_WEBHOOK_URL();
+
   try {
-    await configurarWebhook(token, LAYLA_WEBHOOK_URL());
+    await configurarWebhook(tokenEscolhido, url);
   } catch (err) {
     console.error("[conexao] falha ao ligar a automação na instância:", err);
   }
+
+  // Sem admin token não dá para enumerar as outras; nesse caso o operador
+  // precisa desligar manualmente na UazAPI. A tela avisa.
+  let outras: string[] = [];
+  try {
+    outras = (await listarInstancias())
+      .map((i) => i.token)
+      .filter((t) => t && t !== tokenEscolhido);
+  } catch (err) {
+    console.error("[conexao] falha ao listar instâncias para desligar:", err);
+    return;
+  }
+
+  await Promise.allSettled(
+    outras.map(async (t) => {
+      try {
+        const atuais = await webhookAtual(t);
+        // Só mexe em quem aponta para a Layla: outras automações da conta,
+        // apontando para outro lugar, não são problema do painel.
+        if (!atuais.some((w) => w.enabled && w.url === url)) return;
+        await desligarWebhook(t, url);
+        console.log("[conexao] webhook da Layla desligado numa instância antiga");
+      } catch (err) {
+        console.error("[conexao] falha ao desligar webhook de instância antiga:", err);
+      }
+    }),
+  );
 }
 
 export type ConexaoEstado = {
-  /** A instância do UAZAPI_TOKEN. null quando o token é inválido. */
+  /** A instância escolhida no painel. null = nenhuma conectada ainda. */
   ativa: InstanciaPublica | null;
   qrcode: string | null;
   paircode: string | null;
   /** Últimos caracteres do token, só para você reconhecer qual está em uso. */
   tokenMascarado: string | null;
-  /** true = veio da tela; false = ainda é o valor da variável de ambiente. */
-  vemDoBanco: boolean;
   /** true = webhook desta instância está ligado E apontando pra Layla. */
   automacaoLigada: boolean;
+  /**
+   * Todas as instâncias da conta, para você escolher. Vem vazia quando não há
+   * admin token configurado — aí a tela cai no modo manual (colar o token).
+   */
+  instancias: InstanciaPublica[];
+  /** false = sem admin token, não dá para listar. */
+  podeListar: boolean;
 };
 
 export type ConexaoResult =
@@ -82,13 +126,22 @@ async function automacaoLigada(token: string): Promise<boolean> {
   }
 }
 
-/** Nunca devolve o token — só o que pode aparecer no browser. */
+/**
+ * Nunca devolve token — só o que pode aparecer no browser.
+ *
+ * A lista passa por `semToken()` uma a uma: `/instance/all` traz o token de
+ * TODAS as instâncias da conta, e nenhum deles pode chegar ao cliente. A tela
+ * escolhe por `id`; quem resolve id -> token é sempre o servidor.
+ */
 async function montarEstado(qrcode?: string, paircode?: string): Promise<ConexaoEstado> {
   invalidarCacheInstancia();
-  const [ativa, salvo, atual] = await Promise.all([
+  const [ativa, atual, listaRes] = await Promise.all([
     instanciaAtiva(),
-    getSetting(CHAVES.uazapiToken),
     tokenAtivo(),
+    listarInstancias().catch((err) => {
+      console.error("[conexao] falha ao listar instâncias:", err);
+      return [] as Awaited<ReturnType<typeof listarInstancias>>;
+    }),
   ]);
 
   return {
@@ -96,8 +149,9 @@ async function montarEstado(qrcode?: string, paircode?: string): Promise<Conexao
     qrcode: qrcode || ativa?.qrcode || null,
     paircode: paircode || ativa?.paircode || null,
     tokenMascarado: mascarar(atual),
-    vemDoBanco: Boolean(salvo),
     automacaoLigada: ativa ? await automacaoLigada(ativa.token) : false,
+    instancias: listaRes.map(semToken),
+    podeListar: listaRes.length > 0,
   };
 }
 
@@ -121,7 +175,7 @@ export async function conectarAction(telefone?: string): Promise<ConexaoResult> 
     if (!ativa) {
       return {
         ok: false,
-        error: "Token de instância inválido. Confira UAZAPI_TOKEN no ambiente.",
+        error: "Nenhuma instância conectada. Escolha uma na lista acima.",
       };
     }
     const r = await conectarInstancia(ativa.token, telefone?.trim() || undefined);
@@ -140,7 +194,7 @@ export async function ativarAutomacaoAction(): Promise<ConexaoResult> {
     const ativa = await instanciaAtiva();
     if (!ativa) return { ok: false, error: "Nenhuma instância configurada." };
 
-    await configurarWebhook(ativa.token, LAYLA_WEBHOOK_URL());
+    await aplicarAutomacao(ativa.token);
     return { ok: true, estado: await montarEstado() };
   } catch (err) {
     return fail(err);
@@ -197,22 +251,66 @@ export async function trocarInstanciaAction(token: string): Promise<ConexaoResul
 
     await setSetting(CHAVES.uazapiToken, limpo);
     invalidarCacheInstancia();
-    await ligarAutomacao(limpo);
+    await aplicarAutomacao(limpo);
     return { ok: true, estado: await montarEstado() };
   } catch (err) {
     return fail(err);
   }
 }
 
-export async function restaurarPadraoAction(): Promise<ConexaoResult> {
+/**
+ * Conecta o painel à instância escolhida na lista.
+ *
+ * Recebe `id` e não token: o token de cada instância nunca sai do servidor.
+ */
+export async function selecionarInstanciaAction(id: string): Promise<ConexaoResult> {
+  const bloqueio = await semSessao();
+  if (bloqueio) return { ok: false, error: bloqueio };
+
+  const limpo = id.trim();
+  if (!limpo) return { ok: false, error: "Escolha uma instância." };
+
+  try {
+    const instancia = await instanciaPorId(limpo);
+    if (!instancia) {
+      return {
+        ok: false,
+        error: "Instância não encontrada na conta. Atualize a lista e tente de novo.",
+      };
+    }
+
+    await setSetting(CHAVES.uazapiToken, instancia.token);
+    invalidarCacheInstancia();
+    await aplicarAutomacao(instancia.token);
+    return { ok: true, estado: await montarEstado() };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/**
+ * Solta a instância: o painel volta a não operar nenhuma.
+ *
+ * Desliga a Layla junto — deixar o webhook ligado numa instância que o painel
+ * não gerencia mais é exatamente o defeito que trouxe dois WhatsApps para o
+ * mesmo workflow.
+ */
+export async function desconectarDoPainelAction(): Promise<ConexaoResult> {
   const bloqueio = await semSessao();
   if (bloqueio) return { ok: false, error: bloqueio };
 
   try {
+    const atual = await tokenAtivo();
+    if (atual) {
+      try {
+        await desligarWebhook(atual, LAYLA_WEBHOOK_URL());
+      } catch (err) {
+        console.error("[conexao] falha ao desligar a Layla ao desconectar:", err);
+      }
+    }
+
     await setSetting(CHAVES.uazapiToken, null);
     invalidarCacheInstancia();
-    const doAmbiente = await tokenAtivo();
-    if (doAmbiente) await ligarAutomacao(doAmbiente);
     return { ok: true, estado: await montarEstado() };
   } catch (err) {
     return fail(err);

@@ -22,7 +22,8 @@ import {
   carregarEstadoAction,
   conectarAction,
   desconectarAction,
-  restaurarPadraoAction,
+  desconectarDoPainelAction,
+  selecionarInstanciaAction,
   trocarInstanciaAction,
   validarTokenAction,
   type ConexaoEstado,
@@ -108,13 +109,31 @@ export function ConexaoClient({
     });
   }
 
-  function restaurar() {
+  function selecionar(id: string, nome: string) {
     startTransition(async () => {
-      const r = await restaurarPadraoAction();
-      if (!r.ok) return toast.error(r.error);
+      const r = await selecionarInstanciaAction(id);
+      if (!r.ok) {
+        setError(r.error);
+        return toast.error(r.error);
+      }
       setEstado(r.estado);
       setPrevia(null);
-      toast.success("Voltou para a instância do ambiente.");
+      setError(null);
+      toast.success(`Conectado a "${nome}". A Layla foi ligada só nesta instância.`);
+    });
+  }
+
+  function desconectarDoPainel() {
+    startTransition(async () => {
+      const r = await desconectarDoPainelAction();
+      if (!r.ok) {
+        setError(r.error);
+        return toast.error(r.error);
+      }
+      setEstado(r.estado);
+      setPrevia(null);
+      setError(null);
+      toast.success("Instância solta. O painel não está operando nenhuma.");
     });
   }
 
@@ -143,7 +162,7 @@ export function ConexaoClient({
 
             <div>
               <div className="font-semibold text-slate-900 dark:text-slate-100">
-                {estado?.ativa?.name ?? "Instância não encontrada"}
+                {estado?.ativa?.name ?? "Nenhuma instância conectada"}
               </div>
               {estado?.ativa ? (
                 <div className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -152,7 +171,7 @@ export function ConexaoClient({
                 </div>
               ) : (
                 <div className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  Confira <code>UAZAPI_TOKEN</code> no ambiente.
+                  Escolha abaixo qual WhatsApp o painel deve operar.
                 </div>
               )}
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -182,17 +201,14 @@ export function ConexaoClient({
                     {estado.tokenMascarado}
                   </span>
                 )}
-                <span className="text-xs text-slate-400">
-                  {estado?.vemDoBanco ? "definido no painel" : "vindo do ambiente"}
-                </span>
               </div>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {estado?.vemDoBanco && (
-              <Button onClick={restaurar} disabled={pending} className="rounded-xl">
-                <RotateCcw className="mr-2 size-4" /> Restaurar do ambiente
+            {estado?.ativa && (
+              <Button onClick={desconectarDoPainel} disabled={pending} className="rounded-xl">
+                <RotateCcw className="mr-2 size-4" /> Soltar instância
               </Button>
             )}
             <Button onClick={recarregar} disabled={pending} className="rounded-xl">
@@ -269,13 +285,82 @@ export function ConexaoClient({
         )}
       </div>
 
+      {estado?.podeListar && (
+        <section className="rounded-[1.5rem] bg-white p-6 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-950 dark:ring-slate-100/10">
+          <h2 className="mb-1 font-medium text-slate-900 dark:text-slate-100">
+            Escolher instância
+          </h2>
+          <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
+            Instâncias da sua conta na UazAPI. O painel opera uma por vez — ao escolher,
+            a Layla é ligada nela e <strong>desligada em todas as outras</strong>.
+          </p>
+
+          <ul className="space-y-2">
+            {estado.instancias.map((i) => {
+              const ativa = estado.ativa?.id === i.id;
+              return (
+                <li
+                  key={i.id}
+                  className={`flex flex-wrap items-center gap-3 rounded-2xl p-3 ring-1 ring-inset ${
+                    ativa
+                      ? "bg-emerald-50 ring-emerald-200 dark:bg-emerald-950/40 dark:ring-emerald-900/60"
+                      : "bg-slate-50 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"
+                  }`}
+                >
+                  <Avatar
+                    nome={i.profileName || i.name}
+                    url={i.profilePicUrl || null}
+                    className="size-9"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      {i.name}
+                    </div>
+                    <div className="truncate text-xs text-slate-500 dark:text-slate-400">
+                      {i.profileName || "sem perfil"}
+                      {i.owner && ` · ${i.owner}`}
+                    </div>
+                  </div>
+
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${
+                      i.conectada
+                        ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+                        : "bg-amber-50 text-amber-700 ring-amber-200"
+                    }`}
+                  >
+                    {i.conectada ? "Conectado" : i.status}
+                  </span>
+
+                  {ativa ? (
+                    <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                      <Check className="size-4" /> em uso
+                    </span>
+                  ) : (
+                    <Button
+                      variant="primary"
+                      disabled={pending}
+                      className="shrink-0 rounded-xl"
+                      onClick={() => selecionar(i.id, i.name)}
+                    >
+                      Usar esta
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       <section className="rounded-[1.5rem] bg-white p-6 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-950 dark:ring-slate-100/10">
         <h2 className="mb-1 font-medium text-slate-900 dark:text-slate-100">
-          Trocar de instância
+          {estado?.podeListar ? "Ou informe um token manualmente" : "Conectar por token"}
         </h2>
         <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
-          Cole o token da instância na UazAPI. O painel confere de qual WhatsApp ele é
-          antes de trocar.
+          {estado?.podeListar
+            ? "Para uma instância que não esteja na lista acima. O painel confere de qual WhatsApp o token é antes de trocar."
+            : "Sem UAZAPI_ADMIN_TOKEN configurado não dá para listar as instâncias da conta, então a escolha é colando o token. O painel confere de qual WhatsApp ele é antes de trocar."}
         </p>
 
         <div className="flex flex-wrap items-end gap-3">

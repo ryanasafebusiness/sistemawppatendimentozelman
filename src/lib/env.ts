@@ -31,17 +31,15 @@ export const env = {
     return required("UAZAPI_BASE_URL").replace(/\/+$/, "");
   },
   /**
-   * Token da instância — apenas o VALOR INICIAL. O que vale é o gravado em
-   * Configurações (tabela `app_settings`), que pode ser trocado pela interface
-   * sem redeploy. Esta variável serve para o primeiro boot.
-   */
-  get UAZAPI_TOKEN() {
-    return required("UAZAPI_TOKEN");
-  },
-  /**
-   * Token de administrador. OPCIONAL e usado só para criar uma instância nova
-   * pelo painel — nenhuma operação do dia a dia depende dele. Sem ele
-   * configurado, o botão "Nova instância" simplesmente não aparece.
+   * Token de administrador da conta UazAPI. É ele que permite LISTAR as
+   * instâncias para você escolher qual conectar na aba Conexão.
+   *
+   * Opcional: sem ele a lista não aparece e a tela cai no modo manual (colar
+   * o token da instância). Nenhuma operação do dia a dia depende dele — as
+   * chamadas de conversa usam o token da instância escolhida.
+   *
+   * Não existe mais `UAZAPI_TOKEN`: o painel não sobe com instância nenhuma
+   * pré-selecionada. Quem escolhe é o operador, pela interface.
    */
   get UAZAPI_ADMIN_TOKEN() {
     return process.env.UAZAPI_ADMIN_TOKEN?.trim() || null;

@@ -61,8 +61,7 @@ Referência canônica: `.env.example`. Todas são lidas em runtime.
 | `N8N_BASE_URL` | sim | Base do n8n, sem barra no fim (ex: `https://n8n.exemplo.com`) |
 | `N8N_API_SECRET` | sim | Segredo do header `x-api-key` das rotas `/api/n8n/*` |
 | `UAZAPI_BASE_URL` | sim | Base da UazAPI, sem barra no fim |
-| `UAZAPI_TOKEN` | sim | Token da instância de WhatsApp — **valor inicial apenas**; o que vale é o gravado em Configurações (`app_settings`), trocável pela interface sem redeploy |
-| `UAZAPI_ADMIN_TOKEN` | não | Só habilita criar instâncias novas pelo painel. Sem ele, o botão "Nova instância" não aparece |
+| `UAZAPI_ADMIN_TOKEN` | não | Permite listar as instâncias da conta para você escolher qual conectar, na aba Conexão. Sem ele a tela cai no modo manual (colar o token da instância) |
 | `N8N_REINDEX_PRODUTOS_PATH` | não | Sobrescreve o path do webhook de reindexação de produtos |
 | `N8N_REINDEX_CONHECIMENTO_PATH` | não | Idem, para conhecimento |
 
@@ -132,9 +131,19 @@ As duas fontes de conhecimento da Layla:
 Toda alteração dispara reindexação da busca semântica.
 
 ### Conexão (`/conexao`)
-Estado da instância de WhatsApp na UazAPI: conectar via QR code (reconsultado
-enquanto a tela está aberta, porque o QR expira rápido), validar e trocar o
-token da instância. Criar instância nova só aparece com `UAZAPI_ADMIN_TOKEN`.
+Escolha de qual WhatsApp o painel opera. **Nenhuma instância vem
+pré-configurada** — com `UAZAPI_ADMIN_TOKEN` a tela lista as instâncias da
+conta e você conecta clicando; sem ele, cola o token da instância.
+
+O painel opera **uma instância por vez**: ao escolher uma, a Layla é ligada
+nela e **desligada em todas as outras** da conta. Isso importa porque o webhook
+é por instância e não segue o número — antes, trocar de instância só ligava a
+nova e a antiga seguia mandando mensagem para a Layla, fazendo dois WhatsApps
+alimentarem o mesmo workflow. "Soltar instância" desconecta e desliga a Layla
+junto.
+
+Também conecta via QR code, reconsultado enquanto a tela está aberta porque o
+QR expira rápido.
 
 ### Configurações (`/configuracoes`)
 Chave PIX e link de frete que a Layla usa na conversa. Ficam em `app_settings`,
