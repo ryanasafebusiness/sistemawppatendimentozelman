@@ -19,6 +19,8 @@ export type ConversaMesclada = {
   assumedBy: string | null;
   /** true = a Layla decidiu que essa conversa precisa de um humano. */
   precisaAtendente: boolean;
+  /** Quando o chamado foi encerrado. `null` enquanto estiver aberto. */
+  resolvedAt: string | null;
 };
 
 /**
@@ -144,6 +146,7 @@ export async function listarAtendimento(
         paused: estado?.paused ?? false,
         assumedBy: estado?.assumed_by ?? null,
         precisaAtendente: estado?.needs_attention ?? false,
+        resolvedAt: estado?.attention_resolved_at ?? null,
       };
     })
     // A UazAPI aceita `sort: -wa_lastMsgTimestamp` mas não respeita: veio

@@ -16,6 +16,7 @@ export type EstadoConversa = {
   paused: boolean;
   assumedBy: string | null;
   precisaAtendente: boolean;
+  resolvedAt: string | null;
 };
 
 export type ActionResult =
@@ -80,6 +81,7 @@ export async function togglePausedAction(
         paused: linha.paused,
         assumedBy: linha.assumed_by,
         precisaAtendente: linha.needs_attention,
+        resolvedAt: linha.attention_resolved_at,
       },
     };
   } catch (err) {
@@ -107,6 +109,7 @@ export async function setAssumedByAction(
         paused: linha.paused,
         assumedBy: linha.assumed_by,
         precisaAtendente: linha.needs_attention,
+        resolvedAt: linha.attention_resolved_at,
       },
     };
   } catch (err) {
@@ -127,6 +130,31 @@ export async function resolverAtendenteAction(chatid: string): Promise<ActionRes
         paused: linha.paused,
         assumedBy: linha.assumed_by,
         precisaAtendente: linha.needs_attention,
+        resolvedAt: linha.attention_resolved_at,
+      },
+    };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/**
+ * Quando o operador percebe que precisa de apoio humano, marca a conversa
+ * explicitamente no mesmo estado que a Layla usa ao escalar.
+ */
+export async function chamarAtendenteAction(chatid: string): Promise<ActionResult> {
+  const semSessao = await exigirSessao();
+  if (semSessao) return { ok: false, error: semSessao };
+
+  try {
+    const linha = await setNeedsAttention(chatid, true);
+    return {
+      ok: true,
+      estado: {
+        paused: linha.paused,
+        assumedBy: linha.assumed_by,
+        precisaAtendente: linha.needs_attention,
+        resolvedAt: linha.attention_resolved_at,
       },
     };
   } catch (err) {

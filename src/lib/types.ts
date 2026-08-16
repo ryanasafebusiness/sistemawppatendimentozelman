@@ -16,6 +16,7 @@ export type Conversation = {
   assumed_by: string | null;
   last_receipt_url: string | null;
   needs_attention: boolean;
+  attention_resolved_at: string | null;
   last_message_at: string | null;
   updated_at: string;
 };

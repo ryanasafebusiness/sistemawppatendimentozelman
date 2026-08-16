@@ -11,6 +11,7 @@ import {
   Play,
   Send,
   UserCheck,
+  UserPlus,
   UserX,
 } from "lucide-react";
 import Image from "next/image";
@@ -25,6 +26,7 @@ import type { ConversaMesclada } from "@/lib/data/atendimento";
 import {
   carregarMensagensAction,
   carregarMidiasAction,
+  chamarAtendenteAction,
   enviarMensagemAction,
   marcarLidoAction,
   resolverAtendenteAction,
@@ -131,6 +133,7 @@ export const ConversaPainel = React.memo(function ConversaPainel({
     paused: boolean,
     assumedBy: string | null,
     precisaAtendente: boolean,
+    resolvedAt: string | null,
   ) => void;
   onLido: (chatid: string) => void;
   onBack: () => void;
@@ -139,6 +142,8 @@ export const ConversaPainel = React.memo(function ConversaPainel({
   const [texto, setTexto] = useState("");
   const [enviando, startEnvio] = useTransition();
   const [mudandoEstado, startEstado] = useTransition();
+  const atendenteSolicitado = conversa.precisaAtendente;
+  const atendenteResolvido = !conversa.precisaAtendente && Boolean(conversa.resolvedAt);
   const fim = useRef<HTMLDivElement>(null);
   const rolarAoFim = useRef(true);
   const toast = useToast();
@@ -303,6 +308,7 @@ export const ConversaPainel = React.memo(function ConversaPainel({
           true,
           conversa.assumedBy ?? (atendente.trim() || null),
           conversa.precisaAtendente,
+          conversa.resolvedAt,
         );
         toast.success("Bot pausado nesta conversa — você assumiu a resposta.");
       }
@@ -329,8 +335,16 @@ export const ConversaPainel = React.memo(function ConversaPainel({
             <div className="truncate text-[15px] font-semibold tracking-tight text-slate-900 dark:text-slate-100">
               {conversa.nome}
             </div>
-            <div className="truncate text-xs text-slate-500 dark:text-slate-400">
-              {conversa.telefone}
+            <div className="mt-0.5 flex flex-wrap items-center gap-2">
+              <div className="truncate text-xs text-slate-500 dark:text-slate-400">
+                {conversa.telefone}
+              </div>
+              {atendenteResolvido && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:ring-emerald-900/60">
+                  <Check className="size-3" />
+                  Resolvido
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -348,6 +362,7 @@ export const ConversaPainel = React.memo(function ConversaPainel({
                   r.estado.paused,
                   r.estado.assumedBy,
                   r.estado.precisaAtendente,
+                  r.estado.resolvedAt,
                 );
                 toast.success(r.estado.paused ? "Bot pausado." : "Bot retomado.");
               })
@@ -385,6 +400,7 @@ export const ConversaPainel = React.memo(function ConversaPainel({
                   r.estado.paused,
                   r.estado.assumedBy,
                   r.estado.precisaAtendente,
+                  r.estado.resolvedAt,
                 );
               })
             }
@@ -400,37 +416,77 @@ export const ConversaPainel = React.memo(function ConversaPainel({
             )}
           </Button>
 
-          {conversa.precisaAtendente && (
-            <Button
-              variant="primary"
-              className="h-10 rounded-2xl bg-rose-600 px-3.5 text-white hover:bg-rose-700"
-              disabled={mudandoEstado}
-              onClick={() =>
-                startEstado(async () => {
-                  const r = await resolverAtendenteAction(conversa.chatid);
-                  if (!r.ok) return toast.error(r.error);
-                  onEstadoMudou(
-                    conversa.chatid,
-                    r.estado.paused,
-                    r.estado.assumedBy,
-                    r.estado.precisaAtendente,
-                  );
-                  toast.success("Marcado como resolvido.");
-                })
-              }
-            >
-              <Check className="mr-2 size-4" /> Resolvido
-            </Button>
-          )}
+          <Button
+            variant="primary"
+            className={`h-10 rounded-2xl px-3.5 text-white ${
+              atendenteSolicitado
+                ? "bg-rose-600 hover:bg-rose-700"
+                : "bg-slate-900 hover:bg-slate-800"
+            }`}
+            disabled={mudandoEstado}
+            onClick={() =>
+              startEstado(async () => {
+                const r = atendenteSolicitado
+                  ? await resolverAtendenteAction(conversa.chatid)
+                  : await chamarAtendenteAction(conversa.chatid);
+                if (!r.ok) return toast.error(r.error);
+                onEstadoMudou(
+                  conversa.chatid,
+                  r.estado.paused,
+                  r.estado.assumedBy,
+                  r.estado.precisaAtendente,
+                  r.estado.resolvedAt,
+                );
+                toast.success(
+                  atendenteSolicitado
+                    ? "Chamado de atendente resolvido."
+                    : "Atendente solicitado para esta conversa.",
+                );
+              })
+            }
+          >
+            {atendenteSolicitado ? (
+              <>
+                <Check className="mr-2 size-4" /> Marcar resolvido
+              </>
+            ) : (
+              <>
+                <UserPlus className="mr-2 size-4" /> Chamar atendente
+              </>
+            )}
+          </Button>
         </div>
       </header>
 
-      {/* Vermelho forte de propósito: antes era cinza, indistinguível da faixa
-          do bot logo abaixo — as duas se liam como uma nota de rodapé só. */}
-      {conversa.precisaAtendente && (
-        <div className="flex items-center gap-2 bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white">
-          <AlertTriangle className="size-4 shrink-0" />
-          Esta conversa está esperando um atendente humano
+      {(conversa.precisaAtendente || conversa.resolvedAt) && (
+        <div
+          className={`flex items-center justify-between gap-3 border-b px-4 py-2.5 text-sm ${
+            conversa.precisaAtendente
+              ? "border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/35 dark:text-rose-50"
+              : "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/35 dark:text-emerald-50"
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            {conversa.precisaAtendente ? (
+              <AlertTriangle className="size-4 shrink-0" />
+            ) : (
+              <Check className="size-4 shrink-0" />
+            )}
+            <p className="min-w-0 text-pretty font-medium leading-snug">
+              {conversa.precisaAtendente
+                ? "Atendente solicitado. O bot foi pausado."
+                : "Pedido de atendente resolvido. A conversa voltou ao fluxo normal."}
+            </p>
+          </div>
+          <span
+            className={`shrink-0 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-inset ${
+              conversa.precisaAtendente
+                ? "ring-rose-200 dark:bg-slate-950/60 dark:ring-rose-900/60"
+                : "ring-emerald-200 dark:bg-slate-950/60 dark:ring-emerald-900/60"
+            }`}
+          >
+            {conversa.precisaAtendente ? "Em aberto" : "Resolvido"}
+          </span>
         </div>
       )}
 
@@ -547,39 +603,21 @@ export const ConversaPainel = React.memo(function ConversaPainel({
             fica onde o olho já está — e é para onde o scroll automático leva. */}
         {conversa.precisaAtendente && (
           <div className="py-3">
-            <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-2xl border-2 border-rose-400 bg-rose-50 p-4 text-center shadow-sm dark:border-rose-700 dark:bg-rose-950/60">
-              <span className="flex size-10 items-center justify-center rounded-full bg-rose-600 text-white">
-                <AlertTriangle className="size-5" />
-              </span>
-              <div>
-                <p className="text-sm font-bold text-rose-900 dark:text-rose-100">
-                  A Layla pediu um atendente humano
-                </p>
-                <p className="mt-1 text-xs text-rose-800/80 dark:text-rose-200/80">
-                  O bot foi pausado e o cliente já foi avisado que alguém vem falar com
-                  ele. Responda aqui embaixo.
-                </p>
+            <div className="mx-auto max-w-md rounded-2xl border border-rose-200 bg-white p-4 shadow-sm dark:border-rose-900/60 dark:bg-slate-950/80">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-rose-600 text-white">
+                  <AlertTriangle className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    A Layla pediu um atendente humano
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 text-wrap">
+                    O bot foi pausado. Responda por aqui e finalize com “Marcar resolvido”
+                    quando o caso terminar.
+                  </p>
+                </div>
               </div>
-              <Button
-                variant="primary"
-                className="h-9 rounded-xl bg-rose-600 px-4 text-white hover:bg-rose-700"
-                disabled={mudandoEstado}
-                onClick={() =>
-                  startEstado(async () => {
-                    const r = await resolverAtendenteAction(conversa.chatid);
-                    if (!r.ok) return toast.error(r.error);
-                    onEstadoMudou(
-                      conversa.chatid,
-                      r.estado.paused,
-                      r.estado.assumedBy,
-                      r.estado.precisaAtendente,
-                    );
-                    toast.success("Marcado como resolvido.");
-                  })
-                }
-              >
-                <Check className="mr-2 size-4" /> Marcar como resolvido
-              </Button>
             </div>
           </div>
         )}

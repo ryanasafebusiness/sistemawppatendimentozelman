@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ChevronDown,
   Clock,
+  Check,
   MessageSquare,
   RotateCcw,
   UserCheck,
@@ -21,6 +22,7 @@ import { carregarFotosAction } from "./fotos-action";
 
 const POLL_MS = 15_000;
 const ATENDENTE_KEY = "zelmansystem:atendente";
+const CONTROLES_KEY = "zelmansystem:atendimento-controles-hidden";
 
 const PAGINA = 50;
 
@@ -54,6 +56,18 @@ export function ConversationsTable({
   );
   const [limite, setLimite] = useState(PAGINA);
   const [grupos, setGrupos] = useState(false);
+  const [controlesOcultos, setControlesOcultos] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem(CONTROLES_KEY) === "1";
+  });
+
+  function alternarControles() {
+    setControlesOcultos((prev) => {
+      const next = !prev;
+      localStorage.setItem(CONTROLES_KEY, next ? "1" : "0");
+      return next;
+    });
+  }
 
   // SWR fetcher
   const fetcher = async (url: string) => {
@@ -87,6 +101,7 @@ export function ConversationsTable({
         assumedBy: string | null;
         naoLidas: number;
         precisaAtendente: boolean;
+        resolvedAt: string | null;
         updatedAt: string;
       }
     >
@@ -124,6 +139,7 @@ export function ConversationsTable({
         c.paused === patch.paused &&
         c.assumedBy === patch.assumedBy &&
         c.precisaAtendente === patch.precisaAtendente &&
+        c.resolvedAt === patch.resolvedAt &&
         c.naoLidas === patch.naoLidas;
       const servidorAtualizado = c.updatedAt > patch.updatedAt;
 
@@ -154,7 +170,13 @@ export function ConversationsTable({
   }, [mutate]);
 
   const onEstadoMudou = useCallback(
-    (chatid: string, paused: boolean, assumedBy: string | null, precisaAtendente: boolean) => {
+    (
+      chatid: string,
+      paused: boolean,
+      assumedBy: string | null,
+      precisaAtendente: boolean,
+      resolvedAt: string | null,
+    ) => {
       setOptimisticState((prev) => ({
         ...prev,
         [chatid]: {
@@ -162,6 +184,7 @@ export function ConversationsTable({
           paused,
           assumedBy,
           precisaAtendente,
+          resolvedAt,
           updatedAt: new Date().toISOString(),
         },
       }));
@@ -289,50 +312,70 @@ export function ConversationsTable({
             )}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2" aria-busy={isValidating}>
-            <div className="relative">
-              <label htmlFor="atendente" className="sr-only">
-                Seu nome
-              </label>
-              <UserCheck className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
-              <input
-                id="atendente"
-                value={atendente}
-                onChange={(e) => onAtendenteChange(e.target.value)}
-                placeholder="Seu nome"
-                aria-label="Seu nome"
-                className="h-10 w-40 rounded-2xl border-0 bg-transparent px-3 pl-9 text-sm text-slate-900 outline-none ring-0 placeholder:text-slate-400 focus:ring-0 dark:text-slate-100 dark:placeholder:text-slate-500"
-              />
+          {controlesOcultos ? (
+            <div className="mt-3 flex justify-end">
+              <button
+                type="button"
+                onClick={alternarControles}
+                className="text-xs font-medium text-slate-500 underline decoration-slate-300 underline-offset-4 transition-colors hover:text-slate-700 dark:text-slate-400 dark:decoration-slate-700 dark:hover:text-slate-200"
+              >
+                Mostrar controles
+              </button>
             </div>
+          ) : (
+            <div className="mt-4 flex flex-wrap items-center gap-2" aria-busy={isValidating}>
+              <div className="relative">
+                <label htmlFor="atendente" className="sr-only">
+                  Seu nome
+                </label>
+                <UserCheck className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+                <input
+                  id="atendente"
+                  value={atendente}
+                  onChange={(e) => onAtendenteChange(e.target.value)}
+                  placeholder="Seu nome"
+                  aria-label="Seu nome"
+                  className="h-10 w-40 rounded-2xl border-0 bg-transparent px-3 pl-9 text-sm text-slate-900 outline-none ring-0 placeholder:text-slate-400 focus:ring-0 dark:text-slate-100 dark:placeholder:text-slate-500"
+                />
+              </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                const novo = !grupos;
-                setGrupos(novo);
-              }}
-              aria-pressed={grupos}
-              title={grupos ? "Ocultar grupos" : "Mostrar grupos"}
-              className={`inline-flex h-10 items-center gap-2 rounded-2xl px-4 text-sm font-medium transition-colors ${
-                grupos
-                  ? "bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
-                  : "text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-900"
-              }`}
-            >
-              <Users className="size-4" />
-              Grupos
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const novo = !grupos;
+                  setGrupos(novo);
+                }}
+                aria-pressed={grupos}
+                title={grupos ? "Ocultar grupos" : "Mostrar grupos"}
+                className={`inline-flex h-10 items-center gap-2 rounded-2xl px-4 text-sm font-medium transition-colors ${
+                  grupos
+                    ? "bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
+                    : "text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-900"
+                }`}
+              >
+                <Users className="size-4" />
+                Grupos
+              </button>
 
-            <button
-              type="button"
-              onClick={() => refresh()}
-              disabled={isValidating}
-              className="inline-flex h-10 items-center gap-2 rounded-2xl px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-900"
-            >
-              <RotateCcw className={`size-4 ${isValidating ? "animate-spin" : ""}`} />
-              {isValidating ? "Atualizando..." : "Atualizar"}
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => refresh()}
+                disabled={isValidating}
+                className="inline-flex h-10 items-center gap-2 rounded-2xl px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-900"
+              >
+                <RotateCcw className={`size-4 ${isValidating ? "animate-spin" : ""}`} />
+                {isValidating ? "Atualizando..." : "Atualizar"}
+              </button>
+
+              <button
+                type="button"
+                onClick={alternarControles}
+                className="ml-auto text-xs font-medium text-slate-500 underline decoration-slate-300 underline-offset-4 transition-colors hover:text-slate-700 dark:text-slate-400 dark:decoration-slate-700 dark:hover:text-slate-200"
+              >
+                Ocultar controles
+              </button>
+            </div>
+          )}
         </aside>
 
         {atualComFoto ? (
@@ -404,7 +447,12 @@ const ConversaItem = React.memo(
           <div className="mt-1.5 flex flex-wrap gap-1">
             {c.precisaAtendente && (
               <Badge tone="red">
-                <AlertTriangle className="mr-1 size-2.5" /> Precisa de atendente
+                <AlertTriangle className="mr-1 size-2.5" /> Atendente solicitado
+              </Badge>
+            )}
+            {!c.precisaAtendente && c.resolvedAt && (
+              <Badge tone="emerald">
+                <Check className="mr-1 size-2.5" /> Resolvido
               </Badge>
             )}
             <Badge tone={c.paused ? "amber" : "emerald"}>
@@ -426,6 +474,7 @@ const ConversaItem = React.memo(
       prev.conversa.paused === next.conversa.paused &&
       prev.conversa.assumedBy === next.conversa.assumedBy &&
       prev.conversa.precisaAtendente === next.conversa.precisaAtendente
+      && prev.conversa.resolvedAt === next.conversa.resolvedAt
     );
   }
 );

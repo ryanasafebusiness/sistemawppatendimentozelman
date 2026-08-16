@@ -4,6 +4,8 @@ import { supabase } from "@/lib/supabase";
 import type { Conversation } from "@/lib/types";
 
 const COLUMNS =
+  "sender, customer_name, paused, assumed_by, last_receipt_url, needs_attention, attention_resolved_at, last_message_at, updated_at";
+const COLUMNS_LEGACY =
   "sender, customer_name, paused, assumed_by, last_receipt_url, needs_attention, last_message_at, updated_at";
 
 /**
@@ -14,10 +16,22 @@ const COLUMNS =
  * da UazAPI (`wa_lastMsgTimestamp`), não do banco.
  */
 export async function listConversations(): Promise<Conversation[]> {
-  const { data, error } = await supabase().from("conversations").select(COLUMNS);
+  const query = (columns: string) => supabase().from("conversations").select(columns);
+  const read = async (columns: string) => {
+    const { data, error } = await query(columns);
+    if (error) throw error;
+    return data ?? [];
+  };
 
-  if (error) throw new Error(`Erro ao listar conversas: ${error.message}`);
-  return (data ?? []) as Conversation[];
+  try {
+    return (await read(COLUMNS)) as unknown as Conversation[];
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (/attention_resolved_at|does not exist/i.test(message)) {
+      return (await read(COLUMNS_LEGACY)) as unknown as Conversation[];
+    }
+    throw new Error(`Erro ao listar conversas: ${message}`);
+  }
 }
 
 /**
@@ -54,14 +68,28 @@ function digitos(jid: string): string {
  * `/atendente`), ou seja, era uma varredura completa por mensagem.
  */
 export async function encontrarConversa(sender: string): Promise<Conversation | null> {
-  const { data, error } = await supabase()
-    .from("conversations")
-    .select(COLUMNS)
-    .eq("sender", sender)
-    .maybeSingle();
+  const fetchSingle = async (columns: string) => {
+    const { data, error } = await supabase()
+      .from("conversations")
+      .select(columns)
+      .eq("sender", sender)
+      .maybeSingle();
+    if (error) throw error;
+    return data as unknown as Conversation | null;
+  };
 
-  if (error) throw new Error(`Erro ao buscar a conversa: ${error.message}`);
-  if (data) return data as Conversation;
+  try {
+    const data = await fetchSingle(COLUMNS);
+    if (data) return data;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (!/attention_resolved_at|does not exist/i.test(message)) {
+      throw new Error(`Erro ao buscar a conversa: ${message}`);
+    }
+  }
+
+  const legacy = await fetchSingle(COLUMNS_LEGACY);
+  if (legacy) return legacy;
 
   const alvo = digitos(sender);
   if (!alvo) return null;
@@ -69,19 +97,28 @@ export async function encontrarConversa(sender: string): Promise<Conversation | 
   // Pode haver mais de uma linha com os mesmos dígitos — é exatamente o caso
   // `@lid` vs `@s.whatsapp.net`. Fica com a mais recente: é a que o WhatsApp
   // está usando agora para falar com este contato.
-  const { data: porDigitos, error: erroDigitos } = await supabase()
-    .from("conversations")
-    .select(COLUMNS)
-    .eq("sender_digits", alvo)
-    .order("updated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const fetchDigits = async (columns: string) => {
+    const { data, error } = await supabase()
+      .from("conversations")
+      .select(columns)
+      .eq("sender_digits", alvo)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return data as Conversation | null;
+  };
 
-  if (erroDigitos) {
-    throw new Error(`Erro ao buscar a conversa pelo número: ${erroDigitos.message}`);
+  try {
+    return (await fetchDigits(COLUMNS)) ?? null;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (!/attention_resolved_at|does not exist/i.test(message)) {
+      throw new Error(`Erro ao buscar a conversa pelo número: ${message}`);
+    }
   }
 
-  return (porDigitos as Conversation | null) ?? null;
+  return (await fetchDigits(COLUMNS_LEGACY)) ?? null;
 }
 
 /**
@@ -92,20 +129,37 @@ export async function encontrarConversa(sender: string): Promise<Conversation | 
 async function upsertConversation(
   sender: string,
   patch: Partial<
-    Pick<Conversation, "paused" | "assumed_by" | "last_receipt_url" | "needs_attention">
+    Pick<
+      Conversation,
+      "paused" | "assumed_by" | "last_receipt_url" | "needs_attention" | "attention_resolved_at"
+    >
   >,
 ): Promise<Conversation> {
-  const { data, error } = await supabase()
-    .from("conversations")
-    .upsert(
-      { sender, ...patch, updated_at: new Date().toISOString() },
-      { onConflict: "sender" },
-    )
-    .select(COLUMNS)
-    .single();
+  const write = async (columns: string, payload: typeof patch) => {
+    const { data, error } = await supabase()
+      .from("conversations")
+      .upsert(
+        { sender, ...payload, updated_at: new Date().toISOString() },
+        { onConflict: "sender" },
+      )
+      .select(columns)
+      .single();
 
-  if (error) throw new Error(`Erro ao atualizar a conversa: ${error.message}`);
-  return data as Conversation;
+    if (error) throw error;
+    return data as unknown as Conversation;
+  };
+
+  try {
+    return await write(COLUMNS, patch);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (!/attention_resolved_at|does not exist/i.test(message)) {
+      throw new Error(`Erro ao atualizar a conversa: ${message}`);
+    }
+
+    const { attention_resolved_at: _attention_resolved_at, ...legacyPatch } = patch;
+    return await write(COLUMNS_LEGACY, legacyPatch);
+  }
 }
 
 export function setPaused(sender: string, paused: boolean) {
@@ -139,6 +193,8 @@ export function setLastReceiptUrl(sender: string, url: string) {
 export function setNeedsAttention(sender: string, needsAttention: boolean) {
   return upsertConversation(
     sender,
-    needsAttention ? { needs_attention: true, paused: true } : { needs_attention: false },
+    needsAttention
+      ? { needs_attention: true, paused: true, attention_resolved_at: null }
+      : { needs_attention: false, attention_resolved_at: new Date().toISOString() },
   );
 }
