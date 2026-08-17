@@ -49,7 +49,13 @@ export function LoginForm({ proximo }: { proximo: string }) {
       </Field>
 
       {error && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
+        // `role="alert"` para o leitor de tela anunciar a falha de login sem
+        // que o usuário precise reencontrar o texto; as variantes escuras
+        // faltavam e a caixa clara destoava do resto do painel no tema dark.
+        <div
+          role="alert"
+          className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200"
+        >
           {error}
         </div>
       )}

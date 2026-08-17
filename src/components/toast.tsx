@@ -36,24 +36,33 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-80 flex-col gap-2">
+      {/*
+        `w-80` fixo estourava em tela estreita: num viewport de 320px sobrava
+        320 - 16(right-4) - 320 = -16px, ou seja, scroll horizontal na página
+        inteira. Abaixo de `sm` o toast passa a se ancorar nos dois lados e
+        ocupar o que houver; de `sm` (640px) para cima volta aos 320px à
+        direita, onde 640 - 16 - 320 = 304px de folga.
+      */}
+      <div className="pointer-events-none fixed right-4 bottom-4 left-4 z-50 flex flex-col gap-2 sm:left-auto sm:w-80">
         {toasts.map((t) => (
           <div
             key={t.id}
-            role="status"
+            // Erro interrompe o leitor de tela; sucesso espera a vez.
+            role={t.tone === "error" ? "alert" : "status"}
             className={`pointer-events-auto rounded-lg border px-4 py-3 text-sm shadow-lg ${
               t.tone === "success"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                : "border-red-200 bg-red-50 text-red-900"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950 dark:text-emerald-100"
+                : "border-red-200 bg-red-50 text-red-900 dark:border-red-900/60 dark:bg-red-950 dark:text-red-100"
             }`}
           >
             <div className="flex items-start gap-3">
-              <span className="flex-1">{t.message}</span>
+              <span className="min-w-0 flex-1 break-words">{t.message}</span>
               <button
                 type="button"
                 onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
-                className="text-xs opacity-60 hover:opacity-100"
-                aria-label="Fechar"
+                // 24x24 é o mínimo do WCAG 2.5.8; o "✕" solto dava ~12x16.
+                className="-mt-0.5 -mr-1 inline-flex size-6 shrink-0 items-center justify-center rounded text-xs opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
+                aria-label="Fechar aviso"
               >
                 ✕
               </button>

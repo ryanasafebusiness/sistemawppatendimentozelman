@@ -101,39 +101,89 @@ export function BannerEscalacoes() {
   const { total } = useEscalacoes();
   const pathname = usePathname();
 
-  if (total === 0) return null;
-  if (pathname === "/atendimento" || pathname.startsWith("/atendimento/")) return null;
+  const noAtendimento =
+    pathname === "/atendimento" || pathname.startsWith("/atendimento/");
+  const visivel = total > 0 && !noAtendimento;
 
+  // O wrapper existe sempre, mesmo vazio (`shrink-0` num flex col não ocupa
+  // altura). Uma região `aria-live` só anuncia mudanças se já estiver no DOM
+  // antes: montá-la junto com o banner não notificaria ninguém.
   return (
-    <Link
-      href="/atendimento"
-      className="flex items-center gap-2 border-b border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-900 transition-colors hover:bg-red-100 md:px-10 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-200 dark:hover:bg-red-950"
-    >
-      <AlertTriangle className="size-4 shrink-0" />
-      <span className="min-w-0 flex-1">
-        {total === 1
-          ? "1 conversa esperando atendente"
-          : `${total} conversas esperando atendente`}
-      </span>
-      <span className="flex shrink-0 items-center gap-1 text-xs opacity-80">
-        Ver <ArrowRight className="size-3.5" />
-      </span>
-    </Link>
+    <div aria-live="polite" className="shrink-0">
+      {visivel && (
+        <Link
+          href="/atendimento"
+          // Padding acompanha o do `main` no Shell, senão o banner desalinha
+          // do conteúdo em cada breakpoint.
+          className="flex items-center gap-2 border-b border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-900 transition-colors hover:bg-red-100 md:px-6 lg:px-8 xl:px-10 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-200 dark:hover:bg-red-950"
+        >
+          <AlertTriangle className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1">
+            {total === 1
+              ? "1 conversa esperando atendente"
+              : `${total} conversas esperando atendente`}
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-xs opacity-80">
+            Ver <ArrowRight className="size-3.5" />
+          </span>
+        </Link>
+      )}
+    </div>
   );
 }
 
-/** Contador vermelho ao lado de "Atendimento" no menu. */
-export function ContadorEscalacoes() {
+/**
+ * Contador vermelho de escalações.
+ *
+ * Duas formas porque a sidebar tem dois formatos: `inline` é a pílula ao lado
+ * do rótulo "Atendimento"; `ponto` é o selo sobre o ícone, para o trilho de
+ * 76px, onde não há rótulo. Sem a segunda, o alerta mais importante do painel
+ * simplesmente sumiria entre 768 e 1023px — que é exatamente onde a sidebar
+ * fica só com ícones.
+ *
+ * Quem chama define a classe de `display`: a alternância entre as duas formas
+ * é por breakpoint, e deixar um `flex` na base brigaria com o `hidden` vindo
+ * de fora (mesma especificidade, ordem imprevisível).
+ */
+export function ContadorEscalacoes({
+  variante = "inline",
+  className = "",
+}: {
+  variante?: "inline" | "ponto";
+  className?: string;
+}) {
   const { total } = useEscalacoes();
 
   if (total === 0) return null;
 
+  const rotulo = `${total} ${
+    total === 1 ? "conversa esperando" : "conversas esperando"
+  } atendente`;
+
+  // `aria-label` num <span> sem role (role `generic`) não é exposto de forma
+  // confiável pelos leitores de tela. Texto escondido só visualmente é.
+  const acessivel = <span className="sr-only">{rotulo}</span>;
+
+  if (variante === "ponto") {
+    return (
+      <span
+        // O `ring` da cor do fundo separa o selo do ícone embaixo dele.
+        className={`pointer-events-none absolute -top-1.5 -right-2 min-w-[1.125rem] items-center justify-center rounded-full bg-red-600 px-1 text-[0.625rem] leading-[1.125rem] font-bold text-white ring-2 ring-slate-950 ${className}`}
+      >
+        {/* "9+" acima de 9: dois dígitos não cabem num selo de 18px sobre o
+            ícone. O número exato continua no texto para leitor de tela. */}
+        <span aria-hidden="true">{total > 9 ? "9+" : total}</span>
+        {acessivel}
+      </span>
+    );
+  }
+
   return (
     <span
-      className="ml-auto flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-semibold text-white"
-      aria-label={`${total} conversa(s) esperando atendente`}
+      className={`ml-auto min-w-5 shrink-0 items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-semibold text-white ${className}`}
     >
-      {total}
+      <span aria-hidden="true">{total}</span>
+      {acessivel}
     </span>
   );
 }

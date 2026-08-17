@@ -10,7 +10,10 @@ export default async function LoginPage({
   const { proximo } = await searchParams;
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-8 sm:px-6">
+    // `min-h-dvh` e não `min-h-screen`: no Safari/Chrome do celular a barra de
+    // endereço faz `100vh` ser maior que a área visível, e o cartão nascia
+    // deslocado para baixo. O shell do painel já usa `100dvh`.
+    <div className="flex min-h-dvh items-center justify-center px-4 py-8 sm:px-6">
       <div className="grid w-full max-w-6xl overflow-hidden rounded-[2rem] border border-white/40 bg-white/70 shadow-[0_30px_100px_rgba(15,23,42,0.12)] backdrop-blur-xl lg:grid-cols-[1.05fr_0.95fr] dark:border-white/10 dark:bg-slate-950/70">
         <div className="relative overflow-hidden bg-slate-950 px-6 py-8 text-white sm:px-8 lg:px-10 lg:py-10">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.28),transparent_32%),radial-gradient(circle_at_bottom_left,rgba(245,158,11,0.14),transparent_28%)]" />
@@ -30,7 +33,13 @@ export default async function LoginPage({
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            {/* auto-fit em vez de `sm:grid-cols-3`: o painel esquerdo mede
+                441px em 1024px de viewport (992 de grade × 1.05/2, menos o
+                lg:px-10), o que dá tiles de 139px — apertado mas suficiente.
+                Medindo o container o número de colunas acompanha a coluna
+                real, e em 280px (celular) caem duas por linha em vez de três
+                de 85px. */}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
               {[
                 ["Atendimento", "Fila viva e ações rápidas"],
                 ["Pedidos", "Conferência humana, sem ruído"],

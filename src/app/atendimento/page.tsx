@@ -49,7 +49,7 @@ async function Conversas() {
 
 function Esqueleto() {
   return (
-    <div className="flex h-full min-h-0 animate-pulse flex-col">
+    <div className="@container/atd flex h-full min-h-0 animate-pulse flex-col">
       <div className="mb-6 flex items-center justify-between">
         <div>
           <div className="h-7 w-40 rounded-lg bg-slate-200" />
@@ -58,8 +58,11 @@ function Esqueleto() {
         <div className="h-11 w-64 rounded-2xl bg-slate-100 dark:bg-slate-800" />
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[320px_1fr]">
-        <div className="space-y-2 rounded-[1.5rem] bg-white dark:bg-slate-950 p-3 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
+      {/* Mesmo ponto de corte (container, não viewport) do layout real em
+          conversations-table.tsx — senão o esqueleto pinta em duas colunas e a
+          lista de verdade entra em uma, ou vice-versa, e a tela salta. */}
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 @3xl/atd:grid-cols-[300px_1fr] @5xl/atd:grid-cols-[340px_1fr]">
+        <div className="space-y-2 overflow-hidden rounded-[1.5rem] bg-white dark:bg-slate-950 p-3 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
           {Array.from({ length: 7 }).map((_, i) => (
             <div key={i} className="flex gap-3 p-2">
               <div className="size-10 shrink-0 rounded-full bg-slate-100 dark:bg-slate-800" />
@@ -70,7 +73,10 @@ function Esqueleto() {
             </div>
           ))}
         </div>
-        <div className="rounded-[1.5rem] bg-white dark:bg-slate-950 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10" />
+        {/* Some junto com a lista abaixo do corte: em uma coluna só, um
+            retângulo vazio embaixo da lista não representa nada do que vai
+            pintar depois. */}
+        <div className="hidden rounded-[1.5rem] bg-white shadow-sm ring-1 ring-slate-900/5 @3xl/atd:block dark:bg-slate-950 dark:ring-slate-100/10" />
       </div>
     </div>
   );

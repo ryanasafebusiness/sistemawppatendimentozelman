@@ -113,7 +113,10 @@ function Midia({ mensagem, url }: { mensagem: Mensagem; url: string | null | und
         // "hostname is not configured" em runtime, que nem aparece no build.
         // Servida direto do src, qualquer host funciona.
         unoptimized
-        className="mb-1 max-h-72 w-auto rounded-xl object-contain"
+        // `max-w-full` explícito: `w-auto` com `max-h-72` deixa a largura
+        // livre numa imagem panorâmica, e depender só do `max-width:100%` do
+        // preflight é frágil demais para o caso de estourar a bolha.
+        className="mb-1 max-h-72 w-auto max-w-full rounded-xl object-contain"
       />
     </a>
   );
@@ -319,14 +322,22 @@ export const ConversaPainel = React.memo(function ConversaPainel({
   let diaAnterior: string | null = null;
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white/60 ring-1 ring-slate-900/5 dark:border-slate-800 dark:bg-slate-950/60 dark:ring-slate-100/10">
+    // `@container/painel`: o que dita o que cabe no cabeçalho e nas bolhas é a
+    // largura DESTE painel, não a do viewport. Em uma coluna ele ocupa a área
+    // toda; em duas colunas ele é a área menos 316px (lista + gap). Uma media
+    // query não sabe distinguir os dois casos no mesmo viewport.
+    <section className="@container/painel flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white/60 ring-1 ring-slate-900/5 dark:border-slate-800 dark:bg-slate-950/60 dark:ring-slate-100/10">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100/80 bg-white/65 px-4 py-3 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/50 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
+          {/* Some exatamente quando a lista passa a ficar sempre visível —
+              mesmo limite (`@3xl/atd`) usado no `aside` da lista, senão
+              existiria uma faixa sem lista e sem botão de voltar.
+              `size-11` = 44px, o alvo de toque mínimo. */}
           <button
             type="button"
             onClick={onBack}
-            className="lg:hidden -ml-1 inline-flex size-10 items-center justify-center rounded-2xl border border-slate-200/80 bg-white/90 text-slate-500 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950/80 dark:text-slate-400 dark:hover:bg-slate-900"
-            aria-label="Voltar"
+            className="@3xl/atd:hidden -ml-1 inline-flex size-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200/80 bg-white/90 text-slate-500 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 dark:border-slate-800 dark:bg-slate-950/80 dark:text-slate-400 dark:hover:bg-slate-900 dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
+            aria-label="Voltar para a lista de conversas"
           >
             <ArrowLeft className="size-5" />
           </button>
@@ -349,9 +360,21 @@ export const ConversaPainel = React.memo(function ConversaPainel({
           </div>
         </div>
 
+        {/* Rótulos só a partir de um painel de 42rem (672px).
+            Conta: os três botões com texto somam 410px (`px-4` do Button = 32,
+            ícone 16, `mr-2` 8, e os rótulos "Pausar" 48 / "Assumir" 56 /
+            "Chamar atendente" 122) mais 16px de gaps. Com 12px de gap para a
+            identidade e ~32px de padding do header, o cabeçalho só cabe em
+            uma linha a partir de ~572px — e ainda deixaria 122px para avatar +
+            nome. Em 672px sobram 210px, que é onde o nome para de virar
+            reticências. Abaixo disso vira só ícone: 3 × 48px + 16 de gap =
+            160px, que somados aos 112px de voltar + avatar cabem nos 296px
+            úteis de um viewport de 360px. */}
         <div className="flex flex-wrap items-center gap-2">
           <Button
             className="h-10 rounded-2xl px-3.5"
+            aria-label={conversa.paused ? "Retomar o bot" : "Pausar o bot"}
+            title={conversa.paused ? "Retomar o bot" : "Pausar o bot"}
             disabled={mudandoEstado}
             onClick={() =>
               startEstado(async () => {
@@ -370,11 +393,13 @@ export const ConversaPainel = React.memo(function ConversaPainel({
           >
             {conversa.paused ? (
               <>
-                <Play className="mr-2 size-4" /> Retomar
+                <Play className="size-4 @2xl/painel:mr-2" />
+                <span className="hidden @2xl/painel:inline">Retomar</span>
               </>
             ) : (
               <>
-                <Pause className="mr-2 size-4" /> Pausar
+                <Pause className="size-4 @2xl/painel:mr-2" />
+                <span className="hidden @2xl/painel:inline">Pausar</span>
               </>
             )}
           </Button>
@@ -383,10 +408,13 @@ export const ConversaPainel = React.memo(function ConversaPainel({
             variant="primary"
             className="h-10 rounded-2xl px-3.5"
             disabled={mudandoEstado || (!conversa.assumedBy && !atendente.trim())}
+            aria-label={conversa.assumedBy ? "Devolver a conversa" : "Assumir a conversa"}
             title={
               !conversa.assumedBy && !atendente.trim()
                 ? "Preencha o nome do atendente"
-                : undefined
+                : conversa.assumedBy
+                  ? "Devolver a conversa"
+                  : "Assumir a conversa"
             }
             onClick={() =>
               startEstado(async () => {
@@ -407,11 +435,13 @@ export const ConversaPainel = React.memo(function ConversaPainel({
           >
             {conversa.assumedBy ? (
               <>
-                <UserX className="mr-2 size-4" /> Devolver
+                <UserX className="size-4 @2xl/painel:mr-2" />
+                <span className="hidden @2xl/painel:inline">Devolver</span>
               </>
             ) : (
               <>
-                <UserCheck className="mr-2 size-4" /> Assumir
+                <UserCheck className="size-4 @2xl/painel:mr-2" />
+                <span className="hidden @2xl/painel:inline">Assumir</span>
               </>
             )}
           </Button>
@@ -423,6 +453,10 @@ export const ConversaPainel = React.memo(function ConversaPainel({
                 ? "bg-rose-600 hover:bg-rose-700"
                 : "bg-slate-900 hover:bg-slate-800"
             }`}
+            aria-label={
+              atendenteSolicitado ? "Marcar como resolvido" : "Chamar um atendente"
+            }
+            title={atendenteSolicitado ? "Marcar como resolvido" : "Chamar um atendente"}
             disabled={mudandoEstado}
             onClick={() =>
               startEstado(async () => {
@@ -447,11 +481,13 @@ export const ConversaPainel = React.memo(function ConversaPainel({
           >
             {atendenteSolicitado ? (
               <>
-                <Check className="mr-2 size-4" /> Marcar resolvido
+                <Check className="size-4 @2xl/painel:mr-2" />
+                <span className="hidden @2xl/painel:inline">Marcar resolvido</span>
               </>
             ) : (
               <>
-                <UserPlus className="mr-2 size-4" /> Chamar atendente
+                <UserPlus className="size-4 @2xl/painel:mr-2" />
+                <span className="hidden @2xl/painel:inline">Chamar atendente</span>
               </>
             )}
           </Button>
@@ -498,7 +534,11 @@ export const ConversaPainel = React.memo(function ConversaPainel({
         </div>
       )}
 
+      {/* `role="log"` é o papel canônico de um histórico de conversa: o leitor
+          de tela anuncia só o que chega depois, sem reler o histórico. */}
       <div
+        role="log"
+        aria-label={`Mensagens da conversa com ${conversa.nome}`}
         className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-slate-50 dark:bg-slate-900/50 p-4"
         onScroll={onScrollMensagens}
         aria-busy={carregando}
@@ -508,7 +548,8 @@ export const ConversaPainel = React.memo(function ConversaPainel({
             <button
               type="button"
               onClick={carregarMais}
-              className="flex items-center gap-1.5 rounded-full bg-white dark:bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 dark:text-slate-500 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10 hover:bg-slate-50 dark:bg-slate-900"
+              // `min-h-11` = 44px de alvo de toque; com `py-1.5 text-xs` dava 28px.
+              className="flex min-h-11 items-center gap-1.5 rounded-full bg-white dark:bg-slate-950 px-4 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 dark:text-slate-500 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 dark:hover:bg-slate-900"
             >
               <ChevronUp className="size-3.5" /> Carregar mensagens anteriores
             </button>
@@ -556,8 +597,15 @@ export const ConversaPainel = React.memo(function ConversaPainel({
               )}
 
               <div className={`flex ${m.fromMe ? "justify-end" : "justify-start"}`}>
+                {/* `min-w-0` porque a bolha é item de flex: `min-width: auto`
+                    resolve para o min-content, que numa URL sem espaços é a
+                    URL inteira — e min-content GANHA de `max-width`. Sem isto
+                    (mais o `wrap-anywhere` no texto) um link longo estourava a
+                    largura da tela em 360px. O teto de 42rem (≈75 caracteres)
+                    é medida de leitura: sem ele, num painel de 1200px a linha
+                    ia a 1020px. */}
                 <div
-                  className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm shadow-sm ${
+                  className={`min-w-0 max-w-[min(85%,42rem)] rounded-2xl px-3 py-2 text-sm shadow-sm ${
                     m.fromMe
                       ? "rounded-br-md bg-slate-900 text-white"
                       : "rounded-bl-md bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 ring-1 ring-slate-900/5 dark:ring-slate-100/10"
@@ -568,7 +616,10 @@ export const ConversaPainel = React.memo(function ConversaPainel({
                   )}
 
                   {m.texto ? (
-                    <p className="break-words whitespace-pre-wrap">{m.texto}</p>
+                    // `wrap-anywhere` (overflow-wrap: anywhere) e não
+                    // `break-words`: só o primeiro reduz o min-content da
+                    // caixa, que é o que segura o estouro dentro de um flex.
+                    <p className="wrap-anywhere whitespace-pre-wrap">{m.texto}</p>
                   ) : (
                     !temMidia(m) && (
                       <p className="italic opacity-70">[{m.tipo || "mídia"}]</p>
@@ -580,7 +631,7 @@ export const ConversaPainel = React.memo(function ConversaPainel({
                       href={m.arquivo}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-1 block text-xs underline opacity-80"
+                      className="mt-1 block wrap-anywhere text-xs underline opacity-80"
                     >
                       abrir anexo
                     </a>
@@ -641,12 +692,16 @@ export const ConversaPainel = React.memo(function ConversaPainel({
           }}
           placeholder="Escreva uma mensagem..."
           aria-label="Escreva uma mensagem"
-          className="max-h-32 min-h-[42px] flex-1 resize-y rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-4 py-2.5 text-sm outline-none transition-colors focus:border-slate-400 focus:bg-white dark:focus:bg-slate-950 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
+          // 44px (não 42) para bater o alvo de toque mínimo, e `min-w-0` para
+          // o textarea poder encolher: em 360px sobram 304px úteis (328 do
+          // conteúdo menos os 24 do `p-3`), 44 do botão e 8 do gap deixam
+          // 252px para ele.
+          className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-4 py-2.5 text-sm outline-none transition-colors focus:border-slate-400 focus:bg-white dark:focus:bg-slate-950 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
         />
         <button
           type="submit"
           disabled={!texto.trim()}
-          className="flex size-[42px] shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
+          className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
           aria-label="Enviar"
         >
           {enviando ? (
@@ -659,12 +714,20 @@ export const ConversaPainel = React.memo(function ConversaPainel({
     </section>
   );
 }, (prev, next) => {
+  // `avatar` e `nome` entram porque o cabeçalho pinta os dois. Sem `avatar`,
+  // a foto que o pai resolve em segundo plano (`carregarFotosAction`) chegava
+  // como prop nova e este comparador a descartava — o cabeçalho ficava preso
+  // na inicial para sempre.
   return (
     prev.conversa.chatid === next.conversa.chatid &&
+    prev.conversa.nome === next.conversa.nome &&
+    prev.conversa.avatar === next.conversa.avatar &&
     prev.conversa.ultimaMensagemEm === next.conversa.ultimaMensagemEm &&
     prev.conversa.naoLidas === next.conversa.naoLidas &&
     prev.conversa.paused === next.conversa.paused &&
     prev.conversa.assumedBy === next.conversa.assumedBy &&
+    prev.conversa.precisaAtendente === next.conversa.precisaAtendente &&
+    prev.conversa.resolvedAt === next.conversa.resolvedAt &&
     prev.atendente === next.atendente
   );
 });

@@ -55,9 +55,12 @@ export function ProductsClient({ initialProducts, initialError }: Props) {
   }
 
   return (
-    <div className="flex h-full flex-col gap-6">
+    <div className="@container flex h-full flex-col gap-6">
       <section className="rounded-[2rem] border border-white/60 bg-white/80 p-5 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10 sm:p-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        {/* `@2xl` (672px de container) em vez de `lg:`: em 1024px de viewport
+            com a sidebar aberta sobram 624px aqui, e o cabeçalho em linha
+            espremia o parágrafo contra o botão. */}
+        <div className="flex flex-col gap-4 @2xl:flex-row @2xl:items-end @2xl:justify-between">
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-900/60">
               Catálogo ativo
@@ -73,13 +76,20 @@ export function ProductsClient({ initialProducts, initialError }: Props) {
             </p>
           </div>
 
-          <Button variant="primary" onClick={() => setEditing(null)} className="flex items-center gap-2 rounded-2xl">
+          <Button
+            variant="primary"
+            onClick={() => setEditing(null)}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl @2xl:w-auto"
+          >
             <Plus className="size-4" />
             Novo produto
           </Button>
         </div>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        {/* 7rem por tile: "Inativos" em text-xs com tracking .18em mede ~63px e
+            o px-4 come 32px. Em 336px úteis (384 de conteúdo − 48 do p-6) dá 2
+            colunas; a partir de 360px de área do grid, as 3. */}
+        <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-3">
           <div className="rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-inset ring-slate-200/70 dark:bg-slate-900/70 dark:ring-slate-800">
             <div className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
               Total
@@ -113,7 +123,13 @@ export function ProductsClient({ initialProducts, initialError }: Props) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-5 pb-6 md:grid-cols-2 lg:grid-cols-3">
+      {/* O rodapé do card é o que manda no mínimo: preço ("R$ 1.234,56" + ícone
+          = ~102px) e estoque ("999 unid." + ícone = ~84px) somam 186px, e com
+          o p-5 (40px) o card precisa de ~226px. 16rem (256px) dá margem para o
+          nome. Colunas: 1 até 531px, 2 de 532, 3 de 808, 4 de 1084.
+          `md:grid-cols-2` era o bug — em 768px de viewport o conteúdo cai para
+          384px e cada card ficava com 182px, menos que os 226px necessários. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-5 pb-6">
         {products.length === 0 && !error && (
           <div className="col-span-full flex flex-col items-center justify-center rounded-[2rem] border border-dashed border-slate-200 bg-white/70 py-16 shadow-sm dark:border-slate-800 dark:bg-slate-950/60">
             <div className="mb-4 rounded-full bg-emerald-50 p-4 dark:bg-emerald-950/30">
@@ -136,7 +152,11 @@ export function ProductsClient({ initialProducts, initialError }: Props) {
           >
             <div>
               <div className="flex items-start justify-between gap-2">
-                <div className="font-semibold text-slate-900 dark:text-slate-100 text-lg line-clamp-1">{p.name}</div>
+                {/* `min-w-0`: sem isso o `line-clamp-1` não tem largura para
+                    cortar e um nome longo empurra o selo para fora do card. */}
+                <div className="min-w-0 line-clamp-1 text-lg font-semibold text-slate-900 dark:text-slate-100">
+                  {p.name}
+                </div>
                 <span
                   className={`shrink-0 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${
                     p.active
@@ -149,27 +169,33 @@ export function ProductsClient({ initialProducts, initialError }: Props) {
               </div>
               
               {p.description && (
-                <div className="mt-2 line-clamp-2 text-sm text-slate-500 dark:text-slate-400 dark:text-slate-500">
+                <div className="mt-2 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">
                   {p.description}
                 </div>
               )}
             </div>
 
             <div className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800/60">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium tabular-nums">
-                  <Tag className="size-4 text-slate-400 dark:text-slate-500" />
+              {/* `flex-wrap`: preço + estoque pedem 186px lado a lado; se o
+                  card ficar mais estreito que isso, o estoque desce em vez de
+                  vazar para fora da borda. */}
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <div className="flex items-center gap-1.5 font-medium tabular-nums text-slate-700 dark:text-slate-300">
+                  <Tag className="size-4 shrink-0 text-slate-400 dark:text-slate-500" />
                   {formatBRL(p.price)}
                 </div>
-                <div className="flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 dark:text-slate-500 tabular-nums">
-                  <Archive className="size-4 text-slate-400 dark:text-slate-500" />
+                <div className="flex items-center gap-1.5 text-sm tabular-nums text-slate-500 dark:text-slate-400">
+                  <Archive className="size-4 shrink-0 text-slate-400 dark:text-slate-500" />
                   {p.stock} unid.
                 </div>
               </div>
-              
+
               <div className="flex gap-2">
-                <Button className="flex-1 rounded-2xl" onClick={() => setEditing(p)}>
-                  <Edit2 className="mr-2 size-4" /> Editar
+                <Button
+                  className="flex flex-1 items-center justify-center rounded-2xl px-3"
+                  onClick={() => setEditing(p)}
+                >
+                  <Edit2 className="mr-2 size-4 shrink-0" /> Editar
                 </Button>
                 <Button variant="danger" className="rounded-2xl px-3" onClick={() => setDeleting(p)} aria-label="Excluir">
                   <Trash2 className="size-4" />

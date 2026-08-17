@@ -1,6 +1,6 @@
 import "server-only";
 
-import { CHAVES, getSetting } from "@/lib/data/settings";
+import { CHAVES, getSetting, getSettings } from "@/lib/data/settings";
 import { env } from "@/lib/env";
 
 /**
@@ -157,6 +157,7 @@ let cache: { em: number; instancia: UazInstance | null } | null = null;
 /** Chame depois de criar, conectar ou desconectar — o cache fica velho na hora. */
 export function invalidarCacheInstancia() {
   cache = null;
+  emVoo = null;
 }
 
 /**
@@ -195,10 +196,48 @@ export async function inspecionarToken(token: string): Promise<UazInstance | nul
   };
 }
 
-export async function instanciaAtiva(): Promise<UazInstance | null> {
-  if (cache && Date.now() - cache.em < TTL_MS) return cache.instancia;
+/**
+ * Deixa token e base URL no cache de settings numa consulta só.
+ *
+ * Antes eram DUAS idas ao Postgres em série no caminho frio: `tokenAtivo()`
+ * lia `uazapi_token` e, logo depois, o `baseUrlAtiva()` de dentro do primeiro
+ * `chamar()` lia `uazapi_base_url`. Como as duas chaves moram na mesma tabela
+ * de 6 linhas, ler as duas de uma vez custa o mesmo que ler uma (medido: 0,10ms
+ * de execução no Postgres contra ~165ms de round-trip) e economiza um
+ * round-trip inteiro antes da primeira chamada útil.
+ *
+ * Continua exportada porque `listarAtendimento` poderia usá-la para pegar o
+ * token ANTES de o status responder e disparar o `/chat/find` em paralelo —
+ * mas isso NÃO está feito: hoje o único consumidor é `resolverInstanciaAtiva`
+ * logo abaixo. Se ninguém for aproveitar, vale voltar a ser função privada.
+ */
+export async function precarregarCredenciais(): Promise<{ token: string | null }> {
+  const s = await getSettings([CHAVES.uazapiToken, CHAVES.uazapiBaseUrl]);
+  return { token: s[CHAVES.uazapiToken] || null };
+}
 
-  const token = await tokenAtivo();
+/**
+ * Consulta em voo, compartilhada.
+ *
+ * O cache é lookup, não semáforo: dois pedidos que chegam dentro dos ~400ms do
+ * `/instance/status` disparavam dois status, porque nenhum tinha terminado
+ * para popular o cache do outro. Com dois operadores no painel isso é a regra,
+ * não a exceção.
+ */
+let emVoo: Promise<UazInstance | null> | null = null;
+
+export function instanciaAtiva(): Promise<UazInstance | null> {
+  if (cache && Date.now() - cache.em < TTL_MS) return Promise.resolve(cache.instancia);
+  if (emVoo) return emVoo;
+
+  emVoo = resolverInstanciaAtiva().finally(() => {
+    emVoo = null;
+  });
+  return emVoo;
+}
+
+async function resolverInstanciaAtiva(): Promise<UazInstance | null> {
+  const { token } = await precarregarCredenciais();
   if (!token) {
     cache = { em: Date.now(), instancia: null };
     return null;

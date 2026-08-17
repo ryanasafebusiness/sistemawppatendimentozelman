@@ -161,7 +161,7 @@ export function ConexaoClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-6">
       {error && (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 shadow-sm dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
           {error}
@@ -170,7 +170,7 @@ export function ConexaoClient({
 
       <div className="rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-4">
+          <div className="flex min-w-0 flex-1 items-start gap-4">
             {estado?.ativa?.profilePicUrl ? (
               <Avatar
                 nome={estado.ativa.profileName || estado.ativa.name}
@@ -183,12 +183,15 @@ export function ConexaoClient({
               </div>
             )}
 
-            <div>
-              <div className="font-semibold text-slate-900 dark:text-slate-100">
+            {/* `min-w-0` + `break-words`: nome de instância e `owner` (número
+                do WhatsApp) vêm sem espaço e alargavam o item flex além do
+                card, empurrando os botões de ação para fora. */}
+            <div className="min-w-0">
+              <div className="break-words font-semibold text-slate-900 dark:text-slate-100">
                 {estado?.ativa?.name ?? "Nenhuma instância conectada"}
               </div>
               {estado?.ativa ? (
-                <div className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                <div className="mt-1 break-words text-sm text-slate-500 dark:text-slate-400">
                   {estado.ativa.profileName || "sem perfil"}
                   {estado.ativa.owner && ` · ${estado.ativa.owner}`}
                 </div>
@@ -220,7 +223,7 @@ export function ConexaoClient({
                   </span>
                 )}
                 {estado?.tokenMascarado && (
-                  <span className="font-mono text-xs text-slate-400">
+                  <span className="break-all font-mono text-xs text-slate-400">
                     {estado.tokenMascarado}
                   </span>
                 )}
@@ -289,7 +292,10 @@ export function ConexaoClient({
                     : `data:image/png;base64,${estado.qrcode}`
                 }
                 alt="QR code para conectar o WhatsApp"
-                className="size-64 rounded-[1.5rem] border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-950"
+                // 256px cabem nos 280px internos do card em 360px de tela
+                // (360 − 32 do main − 48 do p-6); `max-w-full` protege caso a
+                // sidebar mude e sobre menos.
+                className="size-64 max-w-full rounded-[1.5rem] border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-950"
               />
             )}
             {estado.paircode && (
@@ -322,7 +328,12 @@ export function ConexaoClient({
           </p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        {/* 15rem (240px) por campo: abaixo disso a URL do servidor não mostra
+            nem metade do que foi digitado. Em 336px úteis (384 de conteúdo −
+            48 do p-6) vira uma coluna; duas só a partir de 492px de grid.
+            `sm:grid-cols-2` estava ligado em 768px de viewport, onde cada
+            campo ficava com 162px. */}
+        <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-3">
           <Field label="URL do servidor">
             <input
               value={servidor}
@@ -394,7 +405,7 @@ export function ConexaoClient({
             </p>
           </div>
 
-          <ul className="space-y-2">
+          <ul className="mt-4 space-y-2">
             {estado.instancias.map((i) => {
               const ativa = estado.ativa?.id === i.id;
               return (
@@ -411,7 +422,16 @@ export function ConexaoClient({
                     url={i.profilePicUrl || null}
                     className="size-9"
                   />
-                  <div className="min-w-0 flex-1">
+                  {/* O `flex-wrap` da linha era decorativo: com `min-w-0` e
+                      `flex-1` o nome encolhia até zero e nada quebrava. Em
+                      384px de conteúdo o item tem 312px internos e a linha
+                      pede avatar 36 + nome + selo 83 + botão 100 + 3 gaps de
+                      12 = 255 fixos, sobrando 57px para o nome (~7 letras).
+                      Com 10rem de piso, 36 + 12 + 160 + 12 + 83 = 303 ≤ 312:
+                      o selo fica na primeira linha e o botão desce inteiro.
+                      Em 552px internos (1024px de viewport) tudo volta para
+                      uma linha e o nome fica com ~297px. */}
+                  <div className="min-w-[10rem] flex-1">
                     <div className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
                       {i.name}
                     </div>
@@ -440,6 +460,7 @@ export function ConexaoClient({
                       variant="primary"
                       disabled={pending}
                       className="shrink-0 rounded-2xl"
+                      aria-label={`Usar a instância ${i.name}`}
                       onClick={() => selecionar(i.id, i.name)}
                     >
                       Usar esta
@@ -467,7 +488,7 @@ export function ConexaoClient({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="mt-4 flex flex-wrap items-end gap-3">
           <div className="min-w-64 flex-1">
             <Field label="Token da instância">
               <input
@@ -497,7 +518,9 @@ export function ConexaoClient({
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
               <div className="min-w-0 flex-1">
-                <p className="text-sm text-amber-900">
+                {/* Sem a variante escura o texto âmbar-900 ficava quase preto
+                    sobre o fundo âmbar-950 do modo escuro. */}
+                <p className="text-sm text-amber-900 dark:text-amber-100">
                   Este token é do WhatsApp <strong>{previa.profileName || previa.name}</strong>
                   {previa.owner && (
                     <>
@@ -507,11 +530,14 @@ export function ConexaoClient({
                   )}
                   , atualmente <strong>{previa.status}</strong>.
                 </p>
-                <p className="mt-1 text-xs text-amber-800">
+                <p className="mt-1 text-xs text-amber-800 dark:text-amber-200/90">
                   Ao confirmar, todas as conversas do painel passam a ser deste número — e
                   as mensagens que você enviar sairão por ele.
                 </p>
-                <div className="mt-3 flex gap-2">
+                {/* `flex-wrap`: "Confirmar troca" (169px) + "Cancelar" (92px)
+                    somam 269px e a coluna do alerta em 360px de tela tem
+                    216px — sem quebrar, o Cancelar saía do card. */}
+                <div className="mt-3 flex flex-wrap gap-2">
                   <Button
                     variant="primary"
                     onClick={confirmar}

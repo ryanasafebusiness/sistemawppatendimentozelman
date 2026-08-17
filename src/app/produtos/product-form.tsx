@@ -70,7 +70,9 @@ export function ProductForm({ product, onCancel, onSaved }: Props) {
           />
         </Field>
 
-        <div className="grid grid-cols-2 gap-4">
+        {/* Empilha abaixo de `sm`: em 280px de corpo de modal cada coluna teria
+            124px, e com o px-3.5 sobrariam 96px para o número. */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Preço (R$)">
             <input
               type="number"
@@ -103,7 +105,7 @@ export function ProductForm({ product, onCancel, onSaved }: Props) {
         />
 
         {error && (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+          <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
             {error}
           </div>
         )}

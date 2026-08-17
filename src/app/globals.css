@@ -23,7 +23,14 @@ html.dark {
 }
 
 body {
+  /* `dvh` acompanha a barra de endereço do iOS; `vh` fica de reserva para
+     navegador que não conheça a unidade. */
   min-height: 100vh;
+  min-height: 100dvh;
+  /* O Shell já é `h-[100dvh] overflow-hidden`, então nada deveria transbordar
+     na horizontal. Isto é rede de segurança contra um filho largo demais virar
+     scroll lateral na página inteira. */
+  overflow-x: hidden;
   background:
     radial-gradient(circle at top left, rgba(16, 185, 129, 0.16), transparent 28%),
     radial-gradient(circle at top right, rgba(245, 158, 11, 0.12), transparent 24%),
@@ -39,6 +46,27 @@ body {
     radial-gradient(circle at top left, rgba(16, 185, 129, 0.16), transparent 28%),
     radial-gradient(circle at top right, rgba(245, 158, 11, 0.1), transparent 24%),
     linear-gradient(180deg, #020617 0%, #0f172a 100%);
+}
+
+/* Piso de foco visível: componentes que definem o próprio anel usam
+   `focus-visible:outline-none` e sobrescrevem isto. Os que esqueceram ganham
+   pelo menos um contorno esmeralda (7.9:1 sobre slate-950, acima dos 3:1 do
+   critério 1.4.11). */
+:focus-visible {
+  outline: 2px solid rgb(16 185 129);
+  outline-offset: 2px;
+}
+
+/* A gaveta desliza; quem pediu menos movimento recebe a troca sem animação. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 ::selection {

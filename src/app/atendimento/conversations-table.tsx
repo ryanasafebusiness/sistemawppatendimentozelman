@@ -10,7 +10,7 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import useSWR, { mutate as mutateGlobal } from "swr";
 
 import { Avatar } from "@/components/avatar";
@@ -51,9 +51,17 @@ export function ConversationsTable({
   // que a pessoa digitou.
   const [atendenteEditado, setAtendenteEditado] = useState<string | null>(null);
   const atendente = atendenteEditado ?? atendenteSalvo;
-  const [selecionada, setSelecionada] = useState<string | null>(
-    initialConversations[0]?.chatid ?? null,
-  );
+  // Começa SEM conversa selecionada — de propósito.
+  //
+  // Antes isto era `initialConversations[0]?.chatid`, e como o layout
+  // mestre/detalhe esconde a lista enquanto há conversa aberta, a lista nunca
+  // aparecia num container estreito: a pessoa caía direto dentro da conversa
+  // do topo. Era o "não está mostrando os chats".
+  //
+  // De quebra, abrir a conversa dispara `marcarLidoAction`. Com a
+  // pré-seleção, só carregar a página já marcava como lida a conversa do topo
+  // — que a ordenação define como a escalação mais antiga em aberto.
+  const [selecionada, setSelecionada] = useState<string | null>(null);
   const [limite, setLimite] = useState(PAGINA);
   const [grupos, setGrupos] = useState(false);
   const [controlesOcultos, setControlesOcultos] = useState(() => {
@@ -130,28 +138,39 @@ export function ConversationsTable({
   // "o que é mais recente" e sim "o que trava uma venda": a Layla já disse ao
   // cliente que ia chamar alguém, e cada minuto conta. Entre duas escaladas, a
   // mais antiga primeiro — é quem espera há mais tempo.
-  const conversas = conversasBase
-    .map((c) => {
-      const patch = optimisticState[c.chatid];
-      if (!patch) return c;
+  //
+  // O `useMemo` aqui é por IDENTIDADE, não por custo de CPU: `conversas` é
+  // dependência do effect das fotos. Como array literal, ele era novo a cada
+  // render — e este componente re-renderiza a cada tecla digitada no campo
+  // "Seu nome". Ou seja: cada tecla refazia map+sort das 36 conversas e
+  // reexecutava o effect. Agora só refaz quando o servidor ou o estado
+  // otimista realmente mudam.
+  const conversas = useMemo(
+    () =>
+      conversasBase
+        .map((c) => {
+          const patch = optimisticState[c.chatid];
+          if (!patch) return c;
 
-      const convergiu =
-        c.paused === patch.paused &&
-        c.assumedBy === patch.assumedBy &&
-        c.precisaAtendente === patch.precisaAtendente &&
-        c.resolvedAt === patch.resolvedAt &&
-        c.naoLidas === patch.naoLidas;
-      const servidorAtualizado = c.updatedAt > patch.updatedAt;
+          const convergiu =
+            c.paused === patch.paused &&
+            c.assumedBy === patch.assumedBy &&
+            c.precisaAtendente === patch.precisaAtendente &&
+            c.resolvedAt === patch.resolvedAt &&
+            c.naoLidas === patch.naoLidas;
+          const servidorAtualizado = c.updatedAt > patch.updatedAt;
 
-      return convergiu || servidorAtualizado ? c : { ...c, ...patch };
-    })
-    .sort((a, b) => {
-      if (a.precisaAtendente !== b.precisaAtendente) return a.precisaAtendente ? -1 : 1;
-      if (a.precisaAtendente) {
-        return (a.ultimaMensagemEm ?? "").localeCompare(b.ultimaMensagemEm ?? "");
-      }
-      return 0;
-    });
+          return convergiu || servidorAtualizado ? c : { ...c, ...patch };
+        })
+        .sort((a, b) => {
+          if (a.precisaAtendente !== b.precisaAtendente) return a.precisaAtendente ? -1 : 1;
+          if (a.precisaAtendente) {
+            return (a.ultimaMensagemEm ?? "").localeCompare(b.ultimaMensagemEm ?? "");
+          }
+          return 0;
+        }),
+    [conversasBase, optimisticState],
+  );
 
   const selecionadaEfetiva =
     selecionada && conversas.some((c) => c.chatid === selecionada)
@@ -168,6 +187,9 @@ export function ConversationsTable({
   const refresh = useCallback(() => {
     mutate();
   }, [mutate]);
+
+  // Estável para não recriar a prop do painel a cada render.
+  const voltarParaLista = useCallback(() => setSelecionada(null), []);
 
   const onEstadoMudou = useCallback(
     (
@@ -250,7 +272,10 @@ export function ConversationsTable({
     : null;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    // `@container/atd` na raiz: a largura desta div é exatamente a área útil
+    // do `main`, que é o número que interessa para o corte mestre/detalhe lá
+    // embaixo. Serve de container sem precisar de uma div a mais.
+    <div className="@container/atd flex h-full min-h-0 flex-col">
       <header className="mb-4">
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           Atendimento
@@ -271,12 +296,24 @@ export function ConversationsTable({
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[320px_1fr] lg:gap-4">
+      {/* O ponto de corte mestre/detalhe é uma CONTAINER query, não uma media
+          query, porque o que decide se duas colunas cabem é a largura útil
+          desta área — e ela não é função só do viewport: a sidebar do painel
+          alterna entre 320px (aberta) e 76px (colapsada). Num viewport de
+          1024px isso são 624px ou 868px de espaço útil, 244px de diferença
+          para o MESMO `lg:`. Era por isso que o `lg:grid-cols-[320px_1fr]`
+          antigo entregava um painel de 288px justamente em 1024px com a
+          sidebar aberta (1024 − 320 sidebar − 80 padding − 320 lista − 16 gap).
+          Medindo o container, a decisão passa a ser sobre o espaço real. */}
+      <div className="flex min-h-0 flex-1 flex-col @3xl/atd:grid @3xl/atd:grid-cols-[300px_1fr] @3xl/atd:gap-4 @5xl/atd:grid-cols-[340px_1fr]">
         <aside
-          className={`${selecionadaEfetiva ? "hidden lg:flex" : "flex"} min-h-0 flex-1 flex-col`}
+          className={`${selecionadaEfetiva ? "hidden @3xl/atd:flex" : "flex"} min-h-0 flex-1 flex-col`}
           aria-busy={isValidating}
         >
-          <div className="min-h-0 flex-1 overflow-y-auto rounded-[1.5rem] bg-white dark:bg-slate-950 p-2 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
+          <div
+            aria-label="Conversas"
+            className="min-h-0 flex-1 overflow-y-auto rounded-[1.5rem] bg-white dark:bg-slate-950 p-2 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10"
+          >
             {conversas.length === 0 && !aviso && (
               <div className="flex flex-col items-center justify-center py-16">
                 <div className="mb-4 rounded-full bg-slate-50 dark:bg-slate-900 p-4">
@@ -292,7 +329,11 @@ export function ConversationsTable({
               <ConversaItem
                 key={c.chatid}
                 conversa={c}
-                ativa={c.chatid === selecionada}
+                // `selecionadaEfetiva`, não `selecionada`: quando a conversa
+                // escolhida sai da lista (filtro de grupos, paginação), o
+                // painel cai para `conversas[0]` — e com `selecionada` aqui
+                // nenhum item ficava destacado.
+                ativa={c.chatid === selecionadaEfetiva}
                 foto={fotos[c.chatid]}
                 onSelect={setSelecionada}
               />
@@ -305,7 +346,9 @@ export function ConversationsTable({
                   const novo = limite + PAGINA;
                   setLimite(novo);
                 }}
-                className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
+                // `min-h-11` = 44px: alvo de toque mínimo em mobile. Com
+                // `py-2.5` + `text-xs` a altura era 36px.
+                className="mt-1 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
               >
                 <ChevronDown className="size-3.5" /> Carregar mais conversas
               </button>
@@ -379,18 +422,20 @@ export function ConversationsTable({
         </aside>
 
         {atualComFoto ? (
-          <div className={`${!selecionadaEfetiva ? "hidden lg:flex" : "flex"} flex-1 min-h-0 flex-col`}>
+          <div
+            className={`${!selecionadaEfetiva ? "hidden @3xl/atd:flex" : "flex"} flex-1 min-h-0 flex-col`}
+          >
             <ConversaPainel
               key={atualComFoto.chatid}
               conversa={atualComFoto}
               atendente={atendente}
               onEstadoMudou={onEstadoMudou}
               onLido={onLido}
-              onBack={() => setSelecionada(null)}
+              onBack={voltarParaLista}
             />
           </div>
         ) : (
-          <section className="hidden lg:flex min-h-0 flex-1 items-center justify-center rounded-[1.5rem] bg-white dark:bg-slate-950 text-sm text-slate-400 dark:text-slate-500 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
+          <section className="hidden @3xl/atd:flex min-h-0 flex-1 items-center justify-center rounded-[1.5rem] bg-white dark:bg-slate-950 text-sm text-slate-400 dark:text-slate-500 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
             Selecione uma conversa.
           </section>
         )}
@@ -464,11 +509,17 @@ const ConversaItem = React.memo(
       </button>
     );
   },
+  // O comparador precisa cobrir TUDO que o item pinta. `nome` e `avatar`
+  // faltavam: o nome vem do WhatsApp e muda quando o contato é salvo na
+  // agenda, e `avatar` é o que o item mostra quando existe (`c.avatar ?? foto`)
+  // — sem ele, a foto que chega do servidor no meio da sessão ficava presa.
   (prev, next) => {
     return (
       prev.ativa === next.ativa &&
       prev.foto === next.foto &&
       prev.conversa.chatid === next.conversa.chatid &&
+      prev.conversa.nome === next.conversa.nome &&
+      prev.conversa.avatar === next.conversa.avatar &&
       prev.conversa.ultimaMensagemEm === next.conversa.ultimaMensagemEm &&
       prev.conversa.naoLidas === next.conversa.naoLidas &&
       prev.conversa.paused === next.conversa.paused &&

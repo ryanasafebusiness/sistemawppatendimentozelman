@@ -34,8 +34,12 @@ export function ThemeToggle() {
   if (!hidratado) {
     return (
       <div className="flex w-full items-center justify-between rounded-full border border-white/10 bg-white/5 p-1 animate-pulse">
-        <div className="h-8 w-1/2 rounded-full bg-white/10" />
-        <div className="h-8 w-1/2 rounded-full bg-white/10" />
+        {/* h-9 = 36px, a mesma altura do botão real (py-2.5 + ícone size-4),
+            para não haver salto de layout ao hidratar. */}
+        <div className="h-9 w-1/2 rounded-full bg-white/10" />
+        {/* h-9 = 36px, a mesma altura do botão real (py-2.5 + ícone size-4),
+            para não haver salto de layout ao hidratar. */}
+        <div className="h-9 w-1/2 rounded-full bg-white/10" />
       </div>
     );
   }
@@ -48,7 +52,7 @@ export function ThemeToggle() {
         type="button"
         onClick={() => setTheme("light")}
         aria-pressed={temaAtual === "light"}
-        className={`flex flex-1 items-center justify-center rounded-full py-1.5 transition-colors ${
+        className={`flex flex-1 items-center justify-center rounded-full py-2.5 transition-colors ${
           temaAtual === "light"
             ? "bg-white text-slate-950 shadow-sm ring-1 ring-white/60"
             : "text-slate-300 hover:bg-white/5 hover:text-white"
@@ -62,7 +66,7 @@ export function ThemeToggle() {
         type="button"
         onClick={() => setTheme("dark")}
         aria-pressed={temaAtual === "dark"}
-        className={`flex flex-1 items-center justify-center rounded-full py-1.5 transition-colors ${
+        className={`flex flex-1 items-center justify-center rounded-full py-2.5 transition-colors ${
           temaAtual === "dark"
             ? "bg-white text-slate-950 shadow-sm ring-1 ring-white/60"
             : "text-slate-300 hover:bg-white/5 hover:text-white"
