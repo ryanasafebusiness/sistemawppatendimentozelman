@@ -36,12 +36,12 @@ export function ConfiguracoesClient({
   return (
     <div className="space-y-6">
       {error && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 shadow-sm dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
           {error}
         </div>
       )}
 
-      <div className="rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10 space-y-4">
+      <div className="rounded-lg border border-white/60 bg-white/80 p-6 ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10 space-y-4">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-sky-700 ring-1 ring-inset ring-sky-200 dark:bg-sky-950/30 dark:text-sky-300 dark:ring-sky-900/60">
             Parâmetros da operação
@@ -88,7 +88,7 @@ export function ConfiguracoesClient({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 text-xs text-slate-500 shadow-sm ring-1 ring-inset ring-slate-200/70 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400 dark:ring-slate-800">
+      <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 text-xs text-slate-500 ring-1 ring-inset ring-slate-200/70 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400 dark:ring-slate-800">
         Fica guardado na tabela <code>app_settings</code> do Supabase. A Layla lê esses
         valores antes de responder, então a alteração entra na próxima mensagem sem mexer no workflow do n8n.
       </div>

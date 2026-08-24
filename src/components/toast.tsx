@@ -49,10 +49,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={t.id}
             // Erro interrompe o leitor de tela; sucesso espera a vez.
             role={t.tone === "error" ? "alert" : "status"}
-            className={`pointer-events-auto rounded-lg border px-4 py-3 text-sm shadow-lg ${
+            className={`pointer-events-auto rounded-lg border px-4 py-3 text-sm ${
               t.tone === "success"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950 dark:text-emerald-100"
-                : "border-red-200 bg-red-50 text-red-900 dark:border-red-900/60 dark:bg-red-950 dark:text-red-100"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                : "border-red-200 bg-red-50 text-red-900"
             }`}
           >
             <div className="flex items-start gap-3">

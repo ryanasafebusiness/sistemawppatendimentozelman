@@ -66,12 +66,12 @@ export function PedidosClient({
   return (
     <div className="@container space-y-6">
       {erroInicial && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 shadow-sm dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
           {erroInicial}
         </div>
       )}
 
-      <section className="rounded-[2rem] border border-white/60 bg-white/80 p-5 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10 sm:p-6">
+      <section className="rounded-lg border border-white/60 bg-white/80 p-5 ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10 sm:p-6">
         {/* `@3xl` (768px) e não `lg:`: os dois tiles de estatística não descem
             de ~376px juntos, e o texto ao lado precisa de ~300px. Em 1024px de
             viewport sobram 624px aqui — não dá, então empilha. */}
@@ -118,7 +118,7 @@ export function PedidosClient({
       </section>
 
       {pedidos.length === 0 && !erroInicial && (
-        <div className="flex flex-col items-center justify-center rounded-[2rem] border border-dashed border-slate-200 bg-white/70 py-16 text-center shadow-sm dark:border-slate-800 dark:bg-slate-950/60">
+        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 bg-white/70 py-16 text-center dark:border-slate-800 dark:bg-slate-950/60">
           <div className="mb-4 rounded-2xl bg-amber-50 p-4 dark:bg-amber-950/30">
             <Package className="size-8 text-slate-400 dark:text-slate-500" />
           </div>
@@ -129,7 +129,7 @@ export function PedidosClient({
       )}
 
       {pedidos.length > 0 && (
-        <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-[1.75rem] border border-white/70 bg-white/90 px-5 py-4 shadow-sm ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/90 dark:ring-slate-100/10">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-white/70 bg-white/90 px-5 py-4 ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/90 dark:ring-slate-100/10">
           <div className="text-sm text-slate-500 dark:text-slate-400">
             {pedidos.length} {pedidos.length === 1 ? "pedido" : "pedidos"}
             {semValor > 0 && (
@@ -148,14 +148,14 @@ export function PedidosClient({
       {pedidos.map((p) => (
         <div
           key={p.id}
-          className="group flex flex-wrap items-start gap-4 rounded-[1.75rem] border border-white/70 bg-white/90 p-5 shadow-sm ring-1 ring-slate-900/5 transition-all hover:-translate-y-0.5 hover:bg-slate-50 hover:shadow-lg dark:border-slate-800/70 dark:bg-slate-950/90 dark:ring-slate-100/10 dark:hover:bg-slate-900/50"
+          className="group flex flex-wrap items-start gap-4 rounded-lg border border-white/70 bg-white/90 p-5 ring-1 ring-slate-900/5 transition-all hover:bg-slate-50 dark:border-slate-800/70 dark:bg-slate-950/90 dark:ring-slate-100/10 dark:hover:bg-slate-900/50"
         >
           {p.receipt_image_url ? (
             <button
               type="button"
               onClick={() => setAmpliada(p.receipt_image_url!)}
               aria-label={`Ampliar comprovante de ${p.customer_name || p.sender}`}
-              className="relative size-20 shrink-0 overflow-hidden rounded-[1.25rem] ring-1 ring-inset ring-black/10 transition-transform group-hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 dark:ring-white/10"
+              className="relative size-20 shrink-0 overflow-hidden rounded-lg ring-1 ring-inset ring-black/10 transition-transform group-hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 dark:ring-white/10"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -168,7 +168,7 @@ export function PedidosClient({
               </div>
             </button>
           ) : (
-            <div className="flex size-20 shrink-0 items-center justify-center rounded-[1.25rem] bg-amber-50 text-amber-500 ring-1 ring-inset ring-amber-200/60 dark:bg-amber-950/30 dark:text-amber-300 dark:ring-amber-900/50">
+            <div className="flex size-20 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-500 ring-1 ring-inset ring-amber-200/60 dark:bg-amber-950/30 dark:text-amber-300 dark:ring-amber-900/50">
               <Receipt className="size-6" />
             </div>
           )}
@@ -270,7 +270,7 @@ export function PedidosClient({
 
       {ampliada && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-6 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-6 "
           onClick={() => setAmpliada(null)}
         >
           <button
@@ -286,7 +286,7 @@ export function PedidosClient({
           <img
             src={ampliada}
             alt="Comprovante ampliado"
-            className="max-h-full max-w-full rounded-2xl shadow-2xl"
+            className="max-h-full max-w-full rounded-2xl "
             onClick={(e) => e.stopPropagation()}
           />
         </div>

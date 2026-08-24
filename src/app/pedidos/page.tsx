@@ -16,7 +16,7 @@ export default async function PedidosPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-6xl">
       <PedidosClient pedidosIniciais={pedidos} erroInicial={error} />
     </div>
   );

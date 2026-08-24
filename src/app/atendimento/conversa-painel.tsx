@@ -19,6 +19,7 @@ import React, { useEffect, useMemo, useRef, useState, useTransition } from "reac
 import useSWR from "swr";
 
 import { Avatar } from "@/components/avatar";
+import { Bolha } from "@/components/ios";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui";
 import type { ConversaMesclada } from "@/lib/data/atendimento";
@@ -327,7 +328,7 @@ export const ConversaPainel = React.memo(function ConversaPainel({
     // toda; em duas colunas ele é a área menos 316px (lista + gap). Uma media
     // query não sabe distinguir os dois casos no mesmo viewport.
     <section className="@container/painel flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white/60 ring-1 ring-slate-900/5 dark:border-slate-800 dark:bg-slate-950/60 dark:ring-slate-100/10">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100/80 bg-white/65 px-4 py-3 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/50 sm:px-5">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100/80 bg-white/65 px-4 py-3 dark:border-slate-800/70 dark:bg-slate-950/50 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
           {/* Some exatamente quando a lista passa a ficar sempre visível —
               mesmo limite (`@3xl/atd`) usado no `aside` da lista, senão
@@ -336,7 +337,7 @@ export const ConversaPainel = React.memo(function ConversaPainel({
           <button
             type="button"
             onClick={onBack}
-            className="@3xl/atd:hidden -ml-1 inline-flex size-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200/80 bg-white/90 text-slate-500 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 dark:border-slate-800 dark:bg-slate-950/80 dark:text-slate-400 dark:hover:bg-slate-900 dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
+            className="@3xl/atd:hidden -ml-1 inline-flex size-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200/80 bg-white/90 text-slate-500 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 dark:border-slate-800 dark:bg-slate-950/80 dark:text-slate-400 dark:hover:bg-slate-900 dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
             aria-label="Voltar para a lista de conversas"
           >
             <ArrowLeft className="size-5" />
@@ -405,7 +406,6 @@ export const ConversaPainel = React.memo(function ConversaPainel({
           </Button>
 
           <Button
-            variant="primary"
             className="h-10 rounded-2xl px-3.5"
             disabled={mudandoEstado || (!conversa.assumedBy && !atendente.trim())}
             aria-label={conversa.assumedBy ? "Devolver a conversa" : "Assumir a conversa"}
@@ -447,7 +447,6 @@ export const ConversaPainel = React.memo(function ConversaPainel({
           </Button>
 
           <Button
-            variant="primary"
             className={`h-10 rounded-2xl px-3.5 text-white ${
               atendenteSolicitado
                 ? "bg-rose-600 hover:bg-rose-700"
@@ -539,7 +538,10 @@ export const ConversaPainel = React.memo(function ConversaPainel({
       <div
         role="log"
         aria-label={`Mensagens da conversa com ${conversa.nome}`}
-        className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-slate-50 dark:bg-slate-900/50 p-4"
+        // `space-y-[2px]`: o espaçamento entre bolhas do MESMO bloco. A folga
+        // entre blocos vem do `pt-2` que cada início de sequência aplica —
+        // separar por autor é o que dá o ritmo do iMessage.
+        className="min-h-0 flex-1 space-y-[2px] overflow-y-auto bg-frost p-4 dark:bg-slate-900/50"
         onScroll={onScrollMensagens}
         aria-busy={carregando}
       >
@@ -549,7 +551,7 @@ export const ConversaPainel = React.memo(function ConversaPainel({
               type="button"
               onClick={carregarMais}
               // `min-h-11` = 44px de alvo de toque; com `py-1.5 text-xs` dava 28px.
-              className="flex min-h-11 items-center gap-1.5 rounded-full bg-white dark:bg-slate-950 px-4 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 dark:text-slate-500 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 dark:hover:bg-slate-900"
+              className="flex min-h-11 items-center gap-1.5 rounded-full bg-white dark:bg-slate-950 px-4 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 dark:text-slate-500 ring-1 ring-slate-900/5 dark:ring-slate-100/10 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 dark:hover:bg-slate-900"
             >
               <ChevronUp className="size-3.5" /> Carregar mensagens anteriores
             </button>
@@ -581,36 +583,35 @@ export const ConversaPainel = React.memo(function ConversaPainel({
           </p>
         )}
 
-        {mensagens.map((m) => {
+        {mensagens.map((m, i) => {
           const dia = rotuloDoDia(m.em);
           const novaData = dia !== diaAnterior;
           diaAnterior = dia;
 
+          // Agrupamento do iMessage: mensagens seguidas do mesmo autor viram
+          // um bloco colado, e só a ÚLTIMA leva rabinha. A régua de data
+          // quebra a sequência — duas mensagens minhas separadas por "Ontem"
+          // não são o mesmo bloco.
+          const proxima = mensagens[i + 1];
+          const anterior = mensagens[i - 1];
+          const fechaSequencia =
+            !proxima ||
+            proxima.fromMe !== m.fromMe ||
+            rotuloDoDia(proxima.em) !== dia;
+          const abreSequencia = novaData || !anterior || anterior.fromMe !== m.fromMe;
+
           return (
-            <div key={m.id}>
+            <div key={m.id} className={abreSequencia && !novaData ? "pt-2" : undefined}>
               {novaData && (
                 <div className="my-3 flex justify-center">
-                  <span className="rounded-full bg-white dark:bg-slate-950 px-3 py-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 dark:text-slate-500 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
+                  <span className="rounded-full bg-white dark:bg-slate-950 px-3 py-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 dark:text-slate-500 ring-1 ring-slate-900/5 dark:ring-slate-100/10">
                     {dia}
                   </span>
                 </div>
               )}
 
               <div className={`flex ${m.fromMe ? "justify-end" : "justify-start"}`}>
-                {/* `min-w-0` porque a bolha é item de flex: `min-width: auto`
-                    resolve para o min-content, que numa URL sem espaços é a
-                    URL inteira — e min-content GANHA de `max-width`. Sem isto
-                    (mais o `wrap-anywhere` no texto) um link longo estourava a
-                    largura da tela em 360px. O teto de 42rem (≈75 caracteres)
-                    é medida de leitura: sem ele, num painel de 1200px a linha
-                    ia a 1020px. */}
-                <div
-                  className={`min-w-0 max-w-[min(85%,42rem)] rounded-2xl px-3 py-2 text-sm shadow-sm ${
-                    m.fromMe
-                      ? "rounded-br-md bg-slate-900 text-white"
-                      : "rounded-bl-md bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 ring-1 ring-slate-900/5 dark:ring-slate-100/10"
-                  }`}
-                >
+                <Bolha minha={m.fromMe} comRabinha={fechaSequencia}>
                   {temMidia(m) && (
                     <Midia mensagem={m} url={m.arquivo ?? midias[m.id]} />
                   )}
@@ -637,14 +638,19 @@ export const ConversaPainel = React.memo(function ConversaPainel({
                     </a>
                   )}
 
-                  <div
-                    className={`mt-1 text-right text-[10px] ${
-                      m.fromMe ? "text-white/50" : "text-slate-400 dark:text-slate-500"
-                    }`}
-                  >
-                    {hora.format(new Date(m.em))}
-                  </div>
-                </div>
+                  {/* A hora só na última da sequência, como no iOS: repetir o
+                      horário em cada bolha de um bloco de cinco polui e não
+                      informa nada — elas chegaram no mesmo minuto. */}
+                  {fechaSequencia && (
+                    <div
+                      className={`mt-0.5 text-right text-[10px] ${
+                        m.fromMe ? "text-white/60" : "text-mist dark:text-slate-400"
+                      }`}
+                    >
+                      {hora.format(new Date(m.em))}
+                    </div>
+                  )}
+                </Bolha>
               </div>
             </div>
           );
@@ -654,7 +660,7 @@ export const ConversaPainel = React.memo(function ConversaPainel({
             fica onde o olho já está — e é para onde o scroll automático leva. */}
         {conversa.precisaAtendente && (
           <div className="py-3">
-            <div className="mx-auto max-w-md rounded-2xl border border-rose-200 bg-white p-4 shadow-sm dark:border-rose-900/60 dark:bg-slate-950/80">
+            <div className="mx-auto max-w-md rounded-2xl border border-rose-200 bg-white p-4 dark:border-rose-900/60 dark:bg-slate-950/80">
               <div className="flex items-start gap-3">
                 <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-rose-600 text-white">
                   <AlertTriangle className="size-4" />
@@ -675,7 +681,13 @@ export const ConversaPainel = React.memo(function ConversaPainel({
         <div ref={fim} />
       </div>
 
-      <form onSubmit={enviar} className="flex items-end gap-2 border-t border-slate-100 dark:border-slate-800/60 p-3">
+      {/* `pb-[env(safe-area-inset-bottom)]`: no iPhone em pé a barra de gestos
+          cobre os últimos ~34px, e sem isso o botão de enviar fica debaixo
+          dela. `max(...)` mantém os 12px normais onde a barra não existe. */}
+      <form
+        onSubmit={enviar}
+        className="flex items-end gap-2 border-t border-hairline/60 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-slate-800/60 dark:bg-slate-950"
+      >
         <label htmlFor="mensagem" className="sr-only">
           Escreva uma mensagem
         </label>
@@ -696,12 +708,17 @@ export const ConversaPainel = React.memo(function ConversaPainel({
           // o textarea poder encolher: em 360px sobram 304px úteis (328 do
           // conteúdo menos os 24 do `p-3`), 44 do botão e 8 do gap deixam
           // 252px para ele.
-          className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-4 py-2.5 text-sm outline-none transition-colors focus:border-slate-400 focus:bg-white dark:focus:bg-slate-950 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
+          // `text-base` (16px) e não `text-sm`: abaixo de 16px o Safari do
+          // iPhone dá zoom automático ao focar o campo e deixa o painel
+          // deslocado, sem jeito de voltar — mesma razão do `inputClass` em
+          // ui.tsx. `rounded-[22px]` é a pílula do compositor do iMessage:
+          // metade da altura mínima de 44px.
+          className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-[22px] border border-hairline bg-frost px-4 py-2.5 text-base outline-none transition-colors placeholder:text-mist focus:border-apple-blue focus:bg-white focus:ring-2 focus:ring-apple-blue/20 dark:border-slate-800 dark:bg-slate-900/50 dark:focus:bg-slate-950 sm:text-sm"
         />
         <button
           type="submit"
           disabled={!texto.trim()}
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-600 dark:focus-visible:ring-offset-slate-950"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-apple-blue text-white transition-[filter] hover:brightness-[0.94] disabled:cursor-not-allowed disabled:bg-pebble disabled:text-ash focus-visible:outline-none"
           aria-label="Enviar"
         >
           {enviando ? (

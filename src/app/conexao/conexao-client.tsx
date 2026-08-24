@@ -163,12 +163,12 @@ export function ConexaoClient({
   return (
     <div className="@container space-y-6">
       {error && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 shadow-sm dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
           {error}
         </div>
       )}
 
-      <div className="rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10">
+      <div className="rounded-lg border border-white/60 bg-white/80 p-6 ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 flex-1 items-start gap-4">
             {estado?.ativa?.profilePicUrl ? (
@@ -242,7 +242,6 @@ export function ConexaoClient({
             </Button>
             {estado?.ativa && !estado.automacaoLigada && (
               <Button
-                variant="primary"
                 disabled={pending}
                 className="rounded-2xl"
                 onClick={() =>
@@ -256,7 +255,6 @@ export function ConexaoClient({
             )}
             {estado?.ativa && !conectada && (
               <Button
-                variant="primary"
                 disabled={pending}
                 className="rounded-2xl"
                 onClick={() => startTransition(async () => aplicar(await conectarAction()))}
@@ -295,7 +293,7 @@ export function ConexaoClient({
                 // 256px cabem nos 280px internos do card em 360px de tela
                 // (360 − 32 do main − 48 do p-6); `max-w-full` protege caso a
                 // sidebar mude e sobre menos.
-                className="size-64 max-w-full rounded-[1.5rem] border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-950"
+                className="size-64 max-w-full rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-950"
               />
             )}
             {estado.paircode && (
@@ -314,7 +312,7 @@ export function ConexaoClient({
         )}
       </div>
 
-      <section className="rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10">
+      <section className="rounded-lg border border-white/60 bg-white/80 p-6 ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-sky-700 ring-1 ring-inset ring-sky-200 dark:bg-sky-950/30 dark:text-sky-300 dark:ring-sky-900/60">
             Infraestrutura
@@ -380,7 +378,6 @@ export function ConexaoClient({
 
         <div className="mt-4">
           <Button
-            variant="primary"
             disabled={pending || !servidor.trim()}
             className="rounded-2xl"
             onClick={salvarServidor}
@@ -391,7 +388,7 @@ export function ConexaoClient({
       </section>
 
       {estado?.podeListar && (
-        <section className="rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10">
+        <section className="rounded-lg border border-white/60 bg-white/80 p-6 ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:ring-emerald-900/60">
               Operação atual
@@ -411,7 +408,7 @@ export function ConexaoClient({
               return (
                 <li
                   key={i.id}
-                  className={`flex flex-wrap items-center gap-3 rounded-[1.25rem] p-3 ring-1 ring-inset ${
+                  className={`flex flex-wrap items-center gap-3 rounded-lg p-3 ring-1 ring-inset ${
                     ativa
                       ? "bg-emerald-50 ring-emerald-200 dark:bg-emerald-950/40 dark:ring-emerald-900/60"
                       : "bg-slate-50 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"
@@ -457,7 +454,6 @@ export function ConexaoClient({
                     </span>
                   ) : (
                     <Button
-                      variant="primary"
                       disabled={pending}
                       className="shrink-0 rounded-2xl"
                       aria-label={`Usar a instância ${i.name}`}
@@ -473,7 +469,7 @@ export function ConexaoClient({
         </section>
       )}
 
-      <section className="rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10">
+      <section className="rounded-lg border border-white/60 bg-white/80 p-6 ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-violet-700 ring-1 ring-inset ring-violet-200 dark:bg-violet-950/30 dark:text-violet-300 dark:ring-violet-900/60">
             Conexão direta
@@ -504,7 +500,6 @@ export function ConexaoClient({
             </Field>
           </div>
           <Button
-            variant="primary"
             onClick={validar}
             disabled={pending || !token.trim()}
             className="rounded-2xl"
@@ -514,7 +509,7 @@ export function ConexaoClient({
         </div>
 
         {previa && (
-          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm dark:border-amber-900/60 dark:bg-amber-950/30">
+          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/60 dark:bg-amber-950/30">
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
               <div className="min-w-0 flex-1">

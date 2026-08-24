@@ -129,13 +129,13 @@ export function ConhecimentoClient({
   return (
     <div className="@container flex flex-col gap-10">
       {initialError && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 shadow-sm dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
           {initialError}
         </div>
       )}
 
       {/* Regras Section */}
-      <section className="rounded-[2rem] border border-white/60 bg-white/80 p-5 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10 sm:p-6">
+      <section className="rounded-lg border border-white/60 bg-white/80 p-5 ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10 sm:p-6">
         <div className="mb-6 flex flex-col gap-4 @2xl:flex-row @2xl:items-end @2xl:justify-between">
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-violet-700 ring-1 ring-inset ring-violet-200 dark:bg-violet-950/30 dark:text-violet-300 dark:ring-violet-900/60">
@@ -199,7 +199,7 @@ export function ConhecimentoClient({
             grid — `md:grid-cols-2` dava 182px por card em 768px de viewport. */}
         <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] gap-5">
           {rules.length === 0 && (
-            <div className="col-span-full flex flex-col items-center justify-center rounded-[2rem] border border-dashed border-slate-200 bg-white/70 py-12 shadow-sm dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="col-span-full flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 bg-white/70 py-12 dark:border-slate-800 dark:bg-slate-950/60">
               <div className="mb-4 rounded-full bg-violet-50 p-4 dark:bg-violet-950/30">
                 <Lightbulb className="size-8 text-slate-300" />
               </div>
@@ -212,7 +212,7 @@ export function ConhecimentoClient({
           {rules.map((rule) => (
             <div 
               key={rule.id} 
-              className={`flex flex-col justify-between rounded-[1.75rem] border p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg ${
+              className={`flex flex-col justify-between rounded-lg border p-5 transition-all ${
                 rule.active
                   ? "border-white/70 bg-white/90 ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/90 dark:ring-slate-100/10"
                   : "border-slate-200/80 bg-slate-50/90 ring-1 ring-slate-200/60 dark:border-slate-800 dark:bg-slate-900/70 dark:ring-slate-800"
@@ -261,7 +261,7 @@ export function ConhecimentoClient({
       </section>
 
       {/* Documentos Section */}
-      <section className="rounded-[2rem] border border-white/60 bg-white/80 p-5 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10 sm:p-6">
+      <section className="rounded-lg border border-white/60 bg-white/80 p-5 ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10 sm:p-6">
         <div className="mb-6 flex flex-col gap-4 @2xl:flex-row @2xl:items-end @2xl:justify-between">
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:ring-emerald-900/60">
@@ -290,7 +290,6 @@ export function ConhecimentoClient({
             className="hidden"
           />
           <Button
-            variant="primary"
             disabled={uploading}
             onClick={() => fileInput.current?.click()}
             className="flex w-full items-center justify-center gap-2 rounded-2xl @2xl:w-auto"
@@ -302,7 +301,7 @@ export function ConhecimentoClient({
 
         <div className="@container/docs flex flex-col gap-3">
           {documents.length === 0 && (
-            <div className="flex flex-col items-center justify-center rounded-[2rem] border border-dashed border-slate-200 bg-white/70 py-12 shadow-sm dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 bg-white/70 py-12 dark:border-slate-800 dark:bg-slate-950/60">
               <div className="mb-4 rounded-full bg-emerald-50 p-4 dark:bg-emerald-950/30">
                 <BookOpen className="size-8 text-slate-300" />
               </div>
@@ -319,7 +318,7 @@ export function ConhecimentoClient({
               // `sm:` já estava ligado, mas o conteúdo tinha 384px e a linha
               // (ícone 40 + nome + toggle 93 + divisória + lixeira 56) não
               // cabia nos 344px internos. Em 448px sobram ~170px para o nome.
-              className={`flex flex-col justify-between gap-4 rounded-[1.75rem] border p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg @md/docs:flex-row @md/docs:items-center ${
+              className={`flex flex-col justify-between gap-4 rounded-lg border p-5 transition-all @md/docs:flex-row @md/docs:items-center ${
                 doc.active
                   ? "border-white/70 bg-white/90 ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/90 dark:ring-slate-100/10"
                   : "border-slate-200/80 bg-slate-50/90 ring-1 ring-slate-200/60 dark:border-slate-800 dark:bg-slate-900/70 dark:ring-slate-800"

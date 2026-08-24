@@ -1,8 +1,40 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4efe7;
-  --foreground: #0f172a;
+  --background: var(--color-frost);
+  --foreground: var(--color-carbon);
+  --font-sf-pro-display: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-sf-pro-text: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+  --text-caption: 12px;
+  --leading-caption: 1.33;
+  --tracking-caption: -0.264px;
+  --text-body-sm: 14px;
+  --leading-body-sm: 1.29;
+  --tracking-body-sm: -0.224px;
+  --text-body: 17px;
+  --leading-body: 1.47;
+  --tracking-body: -0.272px;
+  --text-subheading: 21px;
+  --leading-subheading: 1.24;
+  --tracking-subheading: -0.105px;
+  --text-heading-sm: 28px;
+  --leading-heading-sm: 1.18;
+  --tracking-heading-sm: 0.196px;
+  --text-heading: 40px;
+  --leading-heading: 1.14;
+  --tracking-heading: 0.44px;
+  --text-heading-lg: 44px;
+  --leading-heading-lg: 1.18;
+  --tracking-heading-lg: -0.44px;
+  --text-display: 56px;
+  --leading-display: 1.07;
+  --tracking-display: 0.616px;
+  --page-max-width: 1440px;
+  --section-gap: 64px;
+  --card-padding: 24px;
+  --element-gap: 12px;
+  --radius-structural: 8px;
+  --radius-pill: 980px;
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -10,54 +42,126 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-apple-blue: #0071e3;
+  --color-link-blue: #0066cc;
+  --color-signal-blue: #2997ff;
+  --color-carbon: #1d1d1f;
+  --color-frost: #f5f5f7;
+  --color-ice: #f4f8fb;
+  --color-smoke: #333333;
+  --color-graphite: #474747;
+  --color-ash: #707070;
+  --color-mist: #858585;
+  --color-onyx: #000000;
+  --color-pebble: #e2e2e5;
+  --color-hairline: #d2d2d7;
+  --color-slate-50: #f5f5f7;
+  --color-slate-100: #f4f8fb;
+  --color-slate-200: #d2d2d7;
+  --color-slate-300: #858585;
+  --color-slate-400: #858585;
+  --color-slate-500: #707070;
+  --color-slate-600: #474747;
+  --color-slate-700: #333333;
+  --color-slate-800: #1d1d1f;
+  --color-slate-900: #1d1d1f;
+  --color-slate-950: #000000;
+  --font-sans: var(--font-sf-pro-text);
+  --font-display: var(--font-sf-pro-display);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --radius-sm: 8px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
+  --radius-full: 980px;
 }
 
 html {
   color-scheme: light;
-}
-
-html.dark {
-  color-scheme: dark;
+  background: var(--color-frost);
 }
 
 body {
-  /* `dvh` acompanha a barra de endereço do iOS; `vh` fica de reserva para
-     navegador que não conheça a unidade. */
   min-height: 100vh;
   min-height: 100dvh;
-  /* O Shell já é `h-[100dvh] overflow-hidden`, então nada deveria transbordar
-     na horizontal. Isto é rede de segurança contra um filho largo demais virar
-     scroll lateral na página inteira. */
   overflow-x: hidden;
-  background:
-    radial-gradient(circle at top left, rgba(16, 185, 129, 0.16), transparent 28%),
-    radial-gradient(circle at top right, rgba(245, 158, 11, 0.12), transparent 24%),
-    linear-gradient(180deg, #f8f4ec 0%, #f1ebdf 100%);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  background: var(--color-frost);
+  color: var(--color-carbon);
+  font-family: var(--font-sf-pro-text);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  letter-spacing: var(--tracking-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-.dark body {
-  background:
-    radial-gradient(circle at top left, rgba(16, 185, 129, 0.16), transparent 28%),
-    radial-gradient(circle at top right, rgba(245, 158, 11, 0.1), transparent 24%),
-    linear-gradient(180deg, #020617 0%, #0f172a 100%);
+h1,
+h2,
+h3 {
+  color: var(--color-carbon);
+  font-family: var(--font-sf-pro-display);
+  font-weight: 600;
 }
 
-/* Piso de foco visível: componentes que definem o próprio anel usam
-   `focus-visible:outline-none` e sobrescrevem isto. Os que esqueceram ganham
-   pelo menos um contorno esmeralda (7.9:1 sobre slate-950, acima dos 3:1 do
-   critério 1.4.11). */
+a,
+button,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+[role="button"] {
+  border-radius: var(--radius-pill) !important;
+}
+
+button:disabled {
+  border-color: var(--color-pebble) !important;
+  background: var(--color-pebble) !important;
+  color: var(--color-ash) !important;
+}
+
+input,
+select,
+textarea,
+[role="dialog"],
+[class*="rounded-["] {
+  border-radius: var(--radius-structural) !important;
+}
+
+[class*="shadow-"] {
+  box-shadow: none !important;
+}
+
+[class*="ring-1"] {
+  box-shadow: none !important;
+}
+
+[class*="border-white/"] {
+  border-color: var(--color-hairline) !important;
+}
+
+[class~="uppercase"][class~="rounded-full"] {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--color-ash) !important;
+  padding-inline: 0 !important;
+}
+
 :focus-visible {
-  outline: 2px solid rgb(16 185 129);
+  outline: 2px solid var(--color-apple-blue) !important;
   outline-offset: 2px;
 }
 
-/* A gaveta desliza; quem pediu menos movimento recebe a troca sem animação. */
+::selection {
+  background: rgba(0, 113, 227, 0.18);
+  color: var(--color-carbon);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -67,14 +171,4 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-::selection {
-  background: rgba(16, 185, 129, 0.24);
-  color: #0f172a;
-}
-
-.dark ::selection {
-  background: rgba(52, 211, 153, 0.3);
-  color: #f8fafc;
 }

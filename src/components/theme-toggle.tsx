@@ -54,7 +54,7 @@ export function ThemeToggle() {
         aria-pressed={temaAtual === "light"}
         className={`flex flex-1 items-center justify-center rounded-full py-2.5 transition-colors ${
           temaAtual === "light"
-            ? "bg-white text-slate-950 shadow-sm ring-1 ring-white/60"
+            ? "bg-white text-slate-950 ring-1 ring-white/60"
             : "text-slate-300 hover:bg-white/5 hover:text-white"
         }`}
         aria-label="Tema claro"
@@ -68,7 +68,7 @@ export function ThemeToggle() {
         aria-pressed={temaAtual === "dark"}
         className={`flex flex-1 items-center justify-center rounded-full py-2.5 transition-colors ${
           temaAtual === "dark"
-            ? "bg-white text-slate-950 shadow-sm ring-1 ring-white/60"
+            ? "bg-white text-slate-950 ring-1 ring-white/60"
             : "text-slate-300 hover:bg-white/5 hover:text-white"
         }`}
         aria-label="Tema escuro"

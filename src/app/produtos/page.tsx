@@ -16,7 +16,7 @@ export default async function ProdutosPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-6xl">
       <ProductsClient initialProducts={products} initialError={error} />
     </div>
   );

@@ -62,7 +62,7 @@ function Esqueleto() {
           conversations-table.tsx — senão o esqueleto pinta em duas colunas e a
           lista de verdade entra em uma, ou vice-versa, e a tela salta. */}
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 @3xl/atd:grid-cols-[300px_1fr] @5xl/atd:grid-cols-[340px_1fr]">
-        <div className="space-y-2 overflow-hidden rounded-[1.5rem] bg-white dark:bg-slate-950 p-3 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
+        <div className="space-y-2 overflow-hidden rounded-lg bg-white dark:bg-slate-950 p-3 ring-1 ring-slate-900/5 dark:ring-slate-100/10">
           {Array.from({ length: 7 }).map((_, i) => (
             <div key={i} className="flex gap-3 p-2">
               <div className="size-10 shrink-0 rounded-full bg-slate-100 dark:bg-slate-800" />
@@ -76,7 +76,7 @@ function Esqueleto() {
         {/* Some junto com a lista abaixo do corte: em uma coluna só, um
             retângulo vazio embaixo da lista não representa nada do que vai
             pintar depois. */}
-        <div className="hidden rounded-[1.5rem] bg-white shadow-sm ring-1 ring-slate-900/5 @3xl/atd:block dark:bg-slate-950 dark:ring-slate-100/10" />
+        <div className="hidden rounded-lg bg-white ring-1 ring-slate-900/5 @3xl/atd:block dark:bg-slate-950 dark:ring-slate-100/10" />
       </div>
     </div>
   );

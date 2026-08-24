@@ -17,7 +17,7 @@ export default async function ConhecimentoPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-6xl">
       <ConhecimentoClient
         initialRules={rules}
         initialDocuments={documents}

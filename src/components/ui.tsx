@@ -8,11 +8,11 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const VARIANTS = {
   primary:
-    "border-transparent bg-emerald-600 text-white shadow-sm hover:bg-emerald-500 dark:bg-emerald-400 dark:text-slate-950 dark:hover:bg-emerald-300",
+    "border-transparent bg-apple-blue text-white hover:brightness-[0.94]",
   secondary:
-    "border-slate-200 bg-white/90 text-slate-700 shadow-sm hover:bg-white dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:bg-slate-900",
+    "border-link-blue bg-transparent text-link-blue hover:bg-link-blue/5",
   danger:
-    "border-rose-200 bg-white/90 text-rose-700 shadow-sm hover:bg-rose-50 dark:border-rose-900/50 dark:bg-slate-900/80 dark:text-rose-300 dark:hover:bg-rose-950/30",
+    "border-rose-600 bg-transparent text-rose-700 hover:bg-rose-50",
 } as const;
 
 export function Button({ variant = "secondary", className = "", ...props }: ButtonProps) {
@@ -33,7 +33,7 @@ export function Button({ variant = "secondary", className = "", ...props }: Butt
       // `px-3.5` perde em silêncio (o Tailwind ordena `px-3.5` antes de `px-4`,
       // então a base vence independente da ordem no className). Conserto de
       // verdade pede `tailwind-merge` ou uma prop `size`.
-      className={`inline-flex min-h-11 items-center justify-center rounded-2xl border px-4 py-2 text-sm font-medium transition-colors duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white sm:min-h-0 dark:focus-visible:ring-emerald-300 dark:focus-visible:ring-offset-slate-950 ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center rounded-full border px-[15px] py-[11px] text-[17px] font-normal leading-none tracking-[-0.016em] transition-colors duration-200 disabled:cursor-not-allowed disabled:border-pebble disabled:bg-pebble disabled:text-ash focus-visible:outline-none ${VARIANTS[variant]} ${className}`}
     />
   );
 }
@@ -90,7 +90,7 @@ export function Modal({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-slate-900/20 p-4 backdrop-blur-[2px] transition-opacity sm:py-10 dark:bg-slate-900/80">
+    <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/35 p-4 transition-opacity sm:py-10">
       <div
         ref={painelRef}
         role="dialog"
@@ -99,17 +99,17 @@ export function Modal({
         // Altura limitada + corpo rolável: o cabeçalho e o botão Fechar ficam
         // sempre visíveis mesmo com formulários altos (a regra tem `rows=12`).
         // A conta bate com o padding do overlay: p-4 = 2rem, sm:py-10 = 5rem.
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-[1.75rem] bg-white/95 shadow-[0_30px_90px_rgba(15,23,42,0.24)] ring-1 ring-slate-900/5 backdrop-blur sm:max-h-[calc(100dvh-5rem)] dark:bg-slate-950/95 dark:ring-slate-800/80"
+        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-hairline bg-white sm:max-h-[calc(100dvh-5rem)]"
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-6 py-4 dark:border-slate-800 dark:bg-slate-900/60">
-          <h2 className="min-w-0 truncate font-semibold text-slate-800 dark:text-slate-200">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-hairline bg-frost px-6 py-4">
+          <h2 className="min-w-0 truncate text-[21px] font-semibold tracking-[-0.005em] text-carbon">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-200/50 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-ash transition-colors hover:bg-pebble hover:text-carbon focus-visible:outline-none"
           >
             <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
           </button>
@@ -148,7 +148,7 @@ export function ConfirmDialog({
 }) {
   return (
     <Modal title={title} onClose={onCancel}>
-      <div className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{message}</div>
+      <div className="text-[17px] leading-[1.47] tracking-[-0.016em] text-graphite">{message}</div>
       {/* Empilhado por padrão: "Cancelar" + "Excluir definitivamente" pedem
           ~300px lado a lado e o corpo do modal em 360px de tela tem 280px
           (360 − 32 do overlay − 48 do p-6). A ordem visual segue o DOM, então
@@ -181,11 +181,11 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+      <span className="mb-2 block text-sm font-normal tracking-[-0.016em] text-graphite">
         {label}
       </span>
       {children}
-      {hint && <span className="mt-1.5 block text-xs text-slate-500">{hint}</span>}
+      {hint && <span className="mt-2 block text-xs tracking-[-0.022em] text-ash">{hint}</span>}
     </label>
   );
 }
@@ -197,7 +197,7 @@ export function Field({
  * a densidade que o resto do painel usa.
  */
 export const inputClass =
-  "w-full min-h-11 rounded-2xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5 text-base text-slate-900 shadow-sm outline-none transition-colors placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-100 disabled:bg-slate-50 disabled:text-slate-500 sm:min-h-0 sm:text-sm dark:border-slate-800 dark:bg-slate-950/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-950 dark:focus:ring-emerald-950 dark:disabled:bg-slate-900";
+  "w-full min-h-11 rounded-lg border border-hairline bg-frost px-3.5 py-2.5 text-base text-carbon outline-none transition-colors placeholder:text-mist focus:border-apple-blue focus:bg-white focus:ring-2 focus:ring-apple-blue/20 disabled:bg-pebble disabled:text-ash sm:text-sm";
 
 export function Toggle({
   checked,
@@ -221,7 +221,7 @@ export function Toggle({
     // `min-h-11` no celular e `sm:min-h-6` no desktop: a pista tem só 20px de
     // altura e o rótulo é o alvo real de clique. 24px é o mínimo da SC 2.5.8;
     // 44px é o alvo confortável para o dedo.
-    <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-3 text-sm font-medium text-slate-700 sm:min-h-6 dark:text-slate-300">
+    <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-3 text-sm font-normal text-graphite sm:min-h-6">
       <div className="relative flex shrink-0 items-center">
         <input
           type="checkbox"
@@ -231,8 +231,8 @@ export function Toggle({
           aria-label={label ? undefined : ariaLabel}
           onChange={(e) => onChange(e.target.checked)}
         />
-        <div className="h-5 w-9 rounded-full bg-slate-200 dark:bg-slate-800 transition-colors peer-checked:bg-slate-900 dark:peer-checked:bg-slate-100 peer-disabled:opacity-50 peer-focus:ring-2 peer-focus:ring-slate-200 dark:peer-focus:ring-slate-700 peer-focus:ring-offset-2 dark:peer-focus:ring-offset-slate-950"></div>
-        <div className="absolute left-[2px] top-[2px] size-4 rounded-full bg-white dark:bg-slate-950 transition-transform peer-checked:translate-x-4 peer-checked:dark:bg-slate-950"></div>
+        <div className="h-5 w-9 rounded-full bg-pebble transition-colors peer-checked:bg-apple-blue peer-disabled:opacity-50 peer-focus:ring-2 peer-focus:ring-apple-blue/25 peer-focus:ring-offset-2"></div>
+        <div className="absolute left-[2px] top-[2px] size-4 rounded-full bg-white transition-transform peer-checked:translate-x-4"></div>
       </div>
       {label}
     </label>

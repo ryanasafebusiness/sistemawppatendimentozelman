@@ -7,7 +7,7 @@ export default async function ConexaoPage() {
   const resultado = await carregarEstadoAction();
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-5xl">
       <ConexaoClient
         estadoInicial={resultado.ok ? resultado.estado : null}
         erroInicial={resultado.ok ? null : resultado.error}

@@ -54,7 +54,7 @@ export function LoginForm({ proximo }: { proximo: string }) {
         // faltavam e a caixa clara destoava do resto do painel no tema dark.
         <div
           role="alert"
-          className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200"
+          className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
         >
           {error}
         </div>
@@ -64,7 +64,7 @@ export function LoginForm({ proximo }: { proximo: string }) {
         type="submit"
         variant="primary"
         disabled={pending}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl py-2.5"
+        className="flex w-full items-center justify-center gap-2"
       >
         <LogIn className="size-4" />
         {pending ? "Entrando..." : "Entrar"}

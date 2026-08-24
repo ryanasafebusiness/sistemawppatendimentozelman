@@ -36,14 +36,14 @@ export function Avatar({
         // host novo quebraria em runtime sem aparecer no build.
         unoptimized
         onError={() => setUrlQuebrada(url)}
-        className={`${className} shrink-0 rounded-full bg-slate-100 object-cover ring-1 ring-black/5 dark:ring-white/10`}
+        className={`${className} shrink-0 rounded-full border border-hairline bg-frost object-cover`}
       />
     );
   }
 
   return (
     <div
-      className={`${className} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_8px_20px_rgba(16,185,129,0.18)]`}
+      className={`${className} flex shrink-0 items-center justify-center rounded-full bg-pebble font-semibold text-graphite`}
     >
       {nome.charAt(0).toUpperCase()}
     </div>

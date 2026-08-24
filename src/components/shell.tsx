@@ -28,11 +28,11 @@ export function Shell({
           custa passar por toda a navegação em cada troca de rota. */}
       <a
         href="#conteudo"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:rounded-xl focus:bg-emerald-400 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-slate-950"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:rounded-full focus:bg-apple-blue focus:px-4 focus:py-3 focus:text-sm focus:font-normal focus:text-white"
       >
         Pular para o conteúdo
       </a>
-      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-transparent md:flex-row">
+      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-frost">
         <Sidebar userEmail={userEmail} />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <BannerEscalacoes />
@@ -48,7 +48,7 @@ export function Shell({
           */}
           <main
             id="conteudo"
-            className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-transparent p-4 md:p-6 lg:p-8 xl:p-10"
+            className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-white px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-14"
           >
             {children}
           </main>

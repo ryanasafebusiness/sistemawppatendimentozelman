@@ -56,7 +56,7 @@ export function ProductsClient({ initialProducts, initialError }: Props) {
 
   return (
     <div className="@container flex h-full flex-col gap-6">
-      <section className="rounded-[2rem] border border-white/60 bg-white/80 p-5 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/5 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10 sm:p-6">
+      <section className="rounded-lg border border-white/60 bg-white/80 p-5 ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/80 dark:ring-slate-100/10 sm:p-6">
         {/* `@2xl` (672px de container) em vez de `lg:`: em 1024px de viewport
             com a sidebar aberta sobram 624px aqui, e o cabeçalho em linha
             espremia o parágrafo contra o botão. */}
@@ -118,7 +118,7 @@ export function ProductsClient({ initialProducts, initialError }: Props) {
       </section>
 
       {error && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 shadow-sm dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
           {error}
         </div>
       )}
@@ -131,7 +131,7 @@ export function ProductsClient({ initialProducts, initialError }: Props) {
           384px e cada card ficava com 182px, menos que os 226px necessários. */}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-5 pb-6">
         {products.length === 0 && !error && (
-          <div className="col-span-full flex flex-col items-center justify-center rounded-[2rem] border border-dashed border-slate-200 bg-white/70 py-16 shadow-sm dark:border-slate-800 dark:bg-slate-950/60">
+          <div className="col-span-full flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 bg-white/70 py-16 dark:border-slate-800 dark:bg-slate-950/60">
             <div className="mb-4 rounded-full bg-emerald-50 p-4 dark:bg-emerald-950/30">
               <Package className="size-8 text-slate-300" />
             </div>
@@ -144,7 +144,7 @@ export function ProductsClient({ initialProducts, initialError }: Props) {
         {products.map((p) => (
           <div 
             key={p.id} 
-            className={`flex flex-col justify-between rounded-[1.75rem] border p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg ${
+            className={`flex flex-col justify-between rounded-lg border p-5 transition-all ${
               p.active
                 ? "border-white/70 bg-white/90 ring-1 ring-slate-900/5 dark:border-slate-800/70 dark:bg-slate-950/90 dark:ring-slate-100/10"
                 : "border-slate-200/80 bg-slate-50/90 ring-1 ring-slate-200/60 dark:border-slate-800 dark:bg-slate-900/70 dark:ring-slate-800"

@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import useSWR, { mutate as mutateGlobal } from "swr";
 
 import { Avatar } from "@/components/avatar";
+import { SegmentedControl } from "@/components/ios";
 import type { ConversaMesclada } from "@/lib/data/atendimento";
 import { formatDateTime } from "@/lib/format";
 
@@ -286,12 +287,12 @@ export function ConversationsTable({
       </header>
 
       {error && (
-        <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 shadow-sm dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+        <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
           {error}
         </div>
       )}
       {aviso && (
-        <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-sm dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+        <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
           {aviso}
         </div>
       )}
@@ -312,7 +313,7 @@ export function ConversationsTable({
         >
           <div
             aria-label="Conversas"
-            className="min-h-0 flex-1 overflow-y-auto rounded-[1.5rem] bg-white dark:bg-slate-950 p-2 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10"
+            className="min-h-0 flex-1 overflow-y-auto rounded-lg bg-white dark:bg-slate-950 p-2 ring-1 ring-slate-900/5 dark:ring-slate-100/10"
           >
             {conversas.length === 0 && !aviso && (
               <div className="flex flex-col items-center justify-center py-16">
@@ -382,23 +383,21 @@ export function ConversationsTable({
                 />
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  const novo = !grupos;
-                  setGrupos(novo);
-                }}
-                aria-pressed={grupos}
-                title={grupos ? "Ocultar grupos" : "Mostrar grupos"}
-                className={`inline-flex h-10 items-center gap-2 rounded-2xl px-4 text-sm font-medium transition-colors ${
-                  grupos
-                    ? "bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
-                    : "text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-900"
-                }`}
-              >
-                <Users className="size-4" />
-                Grupos
-              </button>
+              {/* Era um botão de alternância só com o rótulo "Grupos": ligado
+                  ou desligado só se lia pela cor de fundo, e "Grupos" aceso
+                  não dizia se a lista estava mostrando SÓ grupos ou grupos
+                  TAMBÉM. O segmented control nomeia os dois estados, que é
+                  exatamente o caso de uso dele. O valor continua sendo o mesmo
+                  booleano que vai no `?grupos=` da API. */}
+              <SegmentedControl
+                label="Filtrar conversas"
+                value={grupos ? "grupos" : "diretas"}
+                onValueChange={(v) => setGrupos(v === "grupos")}
+                options={[
+                  { value: "diretas", label: "Diretas", icon: <MessageSquare className="size-3.5" /> },
+                  { value: "grupos", label: "Grupos", icon: <Users className="size-3.5" /> },
+                ]}
+              />
 
               <button
                 type="button"
@@ -435,7 +434,7 @@ export function ConversationsTable({
             />
           </div>
         ) : (
-          <section className="hidden @3xl/atd:flex min-h-0 flex-1 items-center justify-center rounded-[1.5rem] bg-white dark:bg-slate-950 text-sm text-slate-400 dark:text-slate-500 shadow-sm ring-1 ring-slate-900/5 dark:ring-slate-100/10">
+          <section className="hidden @3xl/atd:flex min-h-0 flex-1 items-center justify-center rounded-lg bg-white dark:bg-slate-950 text-sm text-slate-400 dark:text-slate-500 ring-1 ring-slate-900/5 dark:ring-slate-100/10">
             Selecione uma conversa.
           </section>
         )}
