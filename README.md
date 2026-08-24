@@ -28,7 +28,8 @@ O painel **é autenticado**. O modelo tem três camadas:
    direto no Supabase.
 2. **Proxy (middleware), em `src/proxy.ts`.** Roda antes de tudo e redireciona
    para `/login` quem não tem sessão válida. Só ficam de fora as rotas de
-   `PUBLICAS`: `/login`, `/auth`, `/api/n8n/*` e `/api/health`. A validação usa
+   `PUBLICAS`: `/login`, `/auth`, `/api/n8n/*`, `/api/health` e
+   `/manifest.webmanifest`. A validação usa
    `supabase.auth.getUser()` — que confere o token no servidor do Supabase — e
    nunca `getSession()`, que confiaria no cookie sem verificar.
 3. **Segunda tranca em cada Server Action**, via `semSessao()`

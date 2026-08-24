@@ -9,7 +9,18 @@ import { publicEnv } from "@/lib/auth/public-env";
 // quem chama é o workflow da Layla, sem cookie de sessão.
 // "/api/health" é pública de propósito: um monitor externo precisa alcançá-la
 // sem cookie, e ela não devolve nada sensível (ver src/app/api/health/route.ts).
-const PUBLICAS = ["/login", "/auth", "/api/n8n", "/api/health"];
+// "/manifest.webmanifest" precisa ficar aberta porque o navegador busca o
+// manifest SEM credenciais — é o padrão da especificação, e o `<link rel="manifest">`
+// que o Next injeta não usa `crossorigin="use-credentials"`. Protegida, ela
+// respondia 307 para /login e o navegador não oferecia instalar o app. Também
+// não tem o que proteger: nome, cores e ícones já são públicos no HTML.
+const PUBLICAS = [
+  "/login",
+  "/auth",
+  "/api/n8n",
+  "/api/health",
+  "/manifest.webmanifest",
+];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

@@ -8,6 +8,23 @@ import { currentUser } from "@/lib/auth/server";
 export const metadata: Metadata = {
   title: "Painel Zelman System",
   description: "Painel administrativo da Zelman System",
+  applicationName: "Zelman",
+  /**
+   * O iOS ignora o manifest: instalar pela tela de início lê estas metatags,
+   * não o `display: standalone` de `manifest.ts`. Sem `capable`, o atalho abre
+   * dentro do Safari, com barra de endereço e tudo — que é justamente o que o
+   * PWA existe para tirar do caminho.
+   *
+   * `statusBarStyle` fica em `default` (barra clara, conteúdo abaixo dela).
+   * `black-translucent` jogaria o layout por baixo do relógio, e o painel
+   * ainda não trata `env(safe-area-inset-*)` no CSS — o topo do Atendimento
+   * ficaria escondido no notch.
+   */
+  appleWebApp: {
+    capable: true,
+    title: "Zelman",
+    statusBarStyle: "default",
+  },
 };
 
 /**

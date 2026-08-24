@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Zelman">
+  <!-- Ícone provisório do painel. O fundo é o token --color-apple-blue
+       (#0071e3) de globals.css; a arte definitiva da Zelman entra aqui e os
+       PNGs se regeneram com `node scripts/gerar-icones.mjs`. -->
+  <rect width="512" height="512" fill="#0071e3"/>
+  <text x="256" y="256"
+        font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif"
+        font-size="300" font-weight="600" fill="#ffffff"
+        text-anchor="middle" dominant-baseline="central">Z</text>
+</svg>

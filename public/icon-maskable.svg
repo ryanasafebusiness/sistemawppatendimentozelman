@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Zelman">
+  <!-- Variante maskable: o Android recorta o ícone em formas diferentes
+       (círculo, squircle, gota) e só garante os 80% centrais. Por isso o "Z"
+       aqui é menor que no icon.svg — o que passar da zona segura pode ser
+       cortado. Mesmo fundo, para o recorte nunca revelar borda. -->
+  <rect width="512" height="512" fill="#0071e3"/>
+  <text x="256" y="256"
+        font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif"
+        font-size="200" font-weight="600" fill="#ffffff"
+        text-anchor="middle" dominant-baseline="central">Z</text>
+</svg>
